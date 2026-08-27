@@ -40,10 +40,17 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Brand zone */}
           <button 
             onClick={() => handleNavClick('home')}
-            className="flex items-center gap-1.5 sm:gap-2.5 text-right group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-lg p-0.5 shrink-0"
+            className="flex items-center gap-2 sm:gap-2.5 text-right group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-lg p-0.5 shrink-0"
           >
-            <div className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-xl bg-gradient-to-br from-cyan-500 via-sky-600 to-blue-700 flex items-center justify-center shadow-lg shadow-cyan-500/30 group-hover:scale-105 transition-transform shrink-0">
-              <Dumbbell className="w-4 h-4 sm:w-5 sm:h-5 text-black stroke-[2.5]" />
+            <div className="w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-2xl overflow-hidden border-2 border-cyan-400 shadow-md shadow-cyan-500/30 group-hover:scale-105 transition-all shrink-0 bg-slate-950 ring-2 ring-cyan-500/20">
+              <img 
+                src="/coach.jpg" 
+                alt="الكابتن فولكوف شادو" 
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=150&q=80';
+                }}
+              />
             </div>
             <div className="flex flex-col text-right">
               <span className="text-sm sm:text-base md:text-xl font-black tracking-wide text-white uppercase font-heading group-hover:text-cyan-400 transition-colors whitespace-nowrap">
@@ -101,10 +108,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               href={COACH_DATA.instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-2 rounded-xl text-slate-300 hover:text-pink-400 hover:bg-pink-500/10 border border-slate-800 hover:border-pink-500/30 transition-all cursor-pointer shrink-0"
-              title="تابع المدرب على إنستغرام"
+              className="relative p-1 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-pink-500/50 transition-all cursor-pointer shrink-0 flex items-center gap-1.5 px-2"
+              title="تابع المدرب على إنستغرام @volkov.shadow"
             >
-              <Instagram className="w-4 h-4" />
+              <div className="w-6 h-6 rounded-full overflow-hidden border border-pink-500/80 shrink-0">
+                <img 
+                  src="/coach.jpg" 
+                  alt="الكابتن فولكوف" 
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <Instagram className="w-3.5 h-3.5 text-pink-400" />
             </a>
 
             <button
@@ -265,8 +279,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               href={COACH_DATA.instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-900/60 via-pink-900/60 to-red-900/60 border border-pink-500/30 text-white font-bold text-center text-xs flex items-center justify-center gap-2"
+              className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-900/60 via-pink-900/60 to-red-900/60 border border-pink-500/30 text-white font-bold text-center text-xs flex items-center justify-center gap-2.5"
             >
+              <div className="w-5 h-5 rounded-full overflow-hidden border border-pink-400 shrink-0">
+                <img 
+                  src="/coach.jpg" 
+                  alt="الكابتن فولكوف" 
+                  className="w-full h-full object-cover"
+                />
+              </div>
               <Instagram className="w-4 h-4 text-pink-400" />
               <span>إنستغرام @volkov.shadow</span>
             </a>

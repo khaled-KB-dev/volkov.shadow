@@ -4,6 +4,7 @@ export interface CoachProfile {
   tagline: string;
   handle: string;
   instagramUrl: string;
+  avatarUrl: string;
   bio: string;
   highlights: {
     icon: string;
@@ -19,6 +20,7 @@ export const COACH_DATA: CoachProfile = {
   tagline: 'منطقة الأبطال وتجاوز الحدود القصوى',
   handle: '@volkov.shadow',
   instagramUrl: 'https://www.instagram.com/volkov.shadow/',
+  avatarUrl: '/coach.jpg',
   bio: 'Athlet Natural 💪 | أطور نفسي في كل مجال لأصل إلى أفضل نسخة ممكنة من ذاتي. هدفي مساعدة كل شاب ومتابع على بناء جسد حديدي بعلم وانضباط وبأبسط الطرق الممكنة.',
   highlights: [
     {

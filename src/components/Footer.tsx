@@ -20,8 +20,15 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           {/* Brand Col */}
           <div className="md:col-span-2 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-black font-black">
-                <Dumbbell className="w-5 h-5 text-black stroke-[2.5]" />
+              <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-cyan-400 flex items-center justify-center bg-slate-950 shadow-lg shadow-cyan-500/20 shrink-0">
+                <img 
+                  src="/coach.jpg" 
+                  alt="الكابتن فولكوف شادو" 
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=150&q=80';
+                  }}
+                />
               </div>
               <div>
                 <span className="text-xl font-black text-white uppercase font-heading block">
@@ -42,10 +49,17 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 href={COACH_DATA.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 via-pink-600 to-rose-600 hover:brightness-110 text-white font-bold text-xs shadow-md shadow-pink-600/20 transition-all"
+                className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 via-pink-600 to-rose-600 hover:brightness-110 text-white font-bold text-xs shadow-md shadow-pink-600/20 transition-all cursor-pointer"
               >
+                <div className="w-5 h-5 rounded-full overflow-hidden border border-white/80 shrink-0">
+                  <img 
+                    src="/coach.jpg" 
+                    alt="الكابتن فولكوف" 
+                    className="w-full h-full object-cover"
+                  />
+                </div>
                 <Instagram className="w-4 h-4 text-white" />
-                <span>متابعة الكابتن {COACH_DATA.handle}</span>
+                <span>متابعة الكابتن {COACH_DATA.handle} على إنستغرام</span>
               </a>
             </div>
           </div>

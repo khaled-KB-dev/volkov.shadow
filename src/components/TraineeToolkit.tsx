@@ -2,10 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { 
   Timer, Dumbbell, RefreshCw, Droplets, ShieldCheck, Flame, 
   Play, Pause, RotateCcw, Plus, Trash2, Check, Copy, Sparkles, 
-  ChevronDown, ChevronUp, Scale, Award, HeartHandshake, AlertCircle, 
+  ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Scale, Award, HeartHandshake, AlertCircle, 
   Volume2, VolumeX, History, ArrowRight, Pill, Activity, Zap, CheckCircle2,
   Calendar, Music, Radio, ShoppingBag, Share2, CheckSquare, Square,
-  Target, Info, Layers, Eye
+  Target, Info, Layers, Eye, LayoutGrid, ListFilter
 } from 'lucide-react';
 import { EXERCISES_DATA, Exercise } from '../data/exercisesData';
 
@@ -35,6 +35,19 @@ export const TraineeToolkit: React.FC<TraineeToolkitProps> = ({ initialSubTool =
   const [activeSubTool, setActiveSubTool] = useState<
     'live_session' | 'timer' | 'onerm' | 'grocery' | 'beast_card' | 'water' | 'streak' | 'logger' | 'weight_tracker' | 'supplements' | 'bodyfat' | 'substitutes' | 'plates' | 'warmup'
   >(initialSubTool);
+
+  const [toolsViewMode, setToolsViewMode] = useState<'cards' | 'grid'>('cards');
+  const toolsScrollContainerRef = useRef<HTMLDivElement>(null);
+
+  const scrollTools = (direction: 'left' | 'right') => {
+    if (toolsScrollContainerRef.current) {
+      const scrollAmount = 320;
+      toolsScrollContainerRef.current.scrollBy({
+        left: direction === 'left' ? -scrollAmount : scrollAmount,
+        behavior: 'smooth'
+      });
+    }
+  };
 
   useEffect(() => {
     if (initialSubTool) {
@@ -728,39 +741,493 @@ export const TraineeToolkit: React.FC<TraineeToolkitProps> = ({ initialSubTool =
         </p>
       </div>
 
-      {/* Sub-tool Selector Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-8 scrollbar-none justify-start sm:justify-center">
-        {[
-          { id: 'weight_tracker', label: '📋 جدول توليد الأوزان (10 خانات)' },
-          { id: 'streak', label: '🔥 تحدي الـ 30 يوماً والستريك' },
-          { id: 'beast_card', label: '📸 بطاقة وحش الجيم للإنستغرام' },
-          { id: 'water', label: '💧 خزان شرب الماء اليومي' },
-          { id: 'logger', label: '📊 سجل التمارين والأوزان (PRs)' },
-          { id: 'live_session', label: '⚡ وضع التمرين المباشر (Live Mode)' },
-          { id: 'timer', label: '⏱️ مؤقت الراحة بين الجولات' },
-          { id: 'onerm', label: '🏋️‍♂️ حاسبة أقصى وزن (1RM)' },
-          { id: 'grocery', label: '🛒 قائمة التسوق الذكية' },
-          { id: 'supplements', label: '💊 بروتوكول الكرياتين والمكملات' },
-          { id: 'bodyfat', label: '📏 حاسبة نسبة الدهون (Navy)' },
-          { id: 'substitutes', label: '🔄 بدائل التمارين الذكية' },
-          { id: 'plates', label: '🏋️‍♂️ حاسبة طارات البار' },
-          { id: 'warmup', label: '🧘‍♂️ دليل الإحماء والوقاية' },
-        ].map((tool) => {
-          const isActive = activeSubTool === tool.id;
-          return (
+      {/* Sub-tool Selector Showcase: Luxury Vertical Cards */}
+      <div className="mb-10">
+        
+        {/* Controls Bar: Mode Switcher & Scroll Arrows */}
+        <div className="flex items-center justify-between gap-3 mb-4 px-1">
+          <div className="flex items-center gap-2">
             <button
-              key={tool.id}
-              onClick={() => setActiveSubTool(tool.id as any)}
-              className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 ${
-                isActive
-                  ? 'bg-cyan-500 text-slate-950 font-black shadow-lg shadow-cyan-500/30 scale-105'
-                  : 'bg-slate-900/80 text-slate-300 hover:bg-slate-800 border border-slate-800'
+              onClick={() => scrollTools('right')}
+              className="p-2 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-cyan-400 text-slate-300 hover:text-white cursor-pointer transition-all active:scale-95 shadow-md flex items-center justify-center"
+              title="تمرير لليمين"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => scrollTools('left')}
+              className="p-2 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-cyan-400 text-slate-300 hover:text-white cursor-pointer transition-all active:scale-95 shadow-md flex items-center justify-center"
+              title="تمرير لليسار"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="text-xs font-bold text-slate-400 hidden sm:inline-block">
+              اسحب للتنقل بين أدوات الترسانة (14 أداة)
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
+            <button
+              onClick={() => setToolsViewMode('cards')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                toolsViewMode === 'cards'
+                  ? 'bg-cyan-500 text-slate-950 font-black shadow'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
-              <span>{tool.label}</span>
+              <ListFilter className="w-3.5 h-3.5" />
+              <span>بطاقات سينمائية</span>
             </button>
-          );
-        })}
+            <button
+              onClick={() => setToolsViewMode('grid')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                toolsViewMode === 'grid'
+                  ? 'bg-cyan-500 text-slate-950 font-black shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>شبكة كاملة</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Cards Render Container */}
+        {toolsViewMode === 'cards' ? (
+          <div
+            ref={toolsScrollContainerRef}
+            className="flex items-stretch gap-3.5 overflow-x-auto pb-4 pt-1 px-1 scroll-smooth scrollbar-none snap-x snap-mandatory"
+          >
+            {[
+              {
+                id: 'weight_tracker',
+                title: 'جدول توليد الأوزان',
+                subtitle: '10 خانات يميناً ويساراً',
+                desc: 'سجل أوزان تمارينك العشرة وحفظها تلقائياً بالذاكرة',
+                icon: Scale,
+                bgImg: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?q=80&w=800&auto=format&fit=crop',
+                tag: 'سجل الأوزان',
+                color: 'text-cyan-400 border-cyan-500/40'
+              },
+              {
+                id: 'streak',
+                title: 'تحدي الـ 30 يوماً',
+                subtitle: 'الستريك والانضباط اليومي',
+                desc: 'تتبع مهامك اليومية وبناء عادات حديدية خطوة بخطوة',
+                icon: Flame,
+                bgImg: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?q=80&w=800&auto=format&fit=crop',
+                tag: 'تحدي الأبطال',
+                color: 'text-amber-400 border-amber-500/40'
+              },
+              {
+                id: 'beast_card',
+                title: 'بطاقة وحش الجيم',
+                subtitle: 'جاهزة للستوري والإنستا',
+                desc: 'ولد بطاقة إنجازك الرياضية الفخمة وشاركها على إنستغرام',
+                icon: Award,
+                bgImg: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=800&auto=format&fit=crop',
+                tag: 'Instagram Story',
+                color: 'text-pink-400 border-pink-500/40'
+              },
+              {
+                id: 'live_session',
+                title: 'وضع التمرين المباشر',
+                subtitle: 'Live Workout Mode',
+                desc: 'إدارة الجولات والتكرارات مع مؤقت الراحة الميداني التفاعلي',
+                icon: Zap,
+                bgImg: 'https://images.unsplash.com/photo-1574680096145-d05b474e2155?q=80&w=800&auto=format&fit=crop',
+                tag: 'ميداني مباشر',
+                color: 'text-emerald-400 border-emerald-500/40'
+              },
+              {
+                id: 'timer',
+                title: 'مؤقت الراحة الصوتي',
+                subtitle: 'تنبيه ذكي بين الجولات',
+                desc: 'مؤقت دقيق بالثواني مع أصوات وتنبيهات صوتية فورية',
+                icon: Timer,
+                bgImg: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=800&auto=format&fit=crop',
+                tag: 'تنبيه ذكي',
+                color: 'text-orange-400 border-orange-500/40'
+              },
+              {
+                id: 'logger',
+                title: 'سجل التمارين والـ PRs',
+                subtitle: 'أرقامك وأوزانك القياسية',
+                desc: 'توثيق كل جلسة لتطبيق الزيادة التدريجية Progressive Overload',
+                icon: Activity,
+                bgImg: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?q=80&w=800&auto=format&fit=crop',
+                tag: 'سجل الأبطال',
+                color: 'text-blue-400 border-blue-500/40'
+              },
+              {
+                id: 'water',
+                title: 'خزان شرب الماء اليومي',
+                subtitle: 'تفريغ وتعبئة ذكية',
+                desc: 'حساب احتياجك ومتابعة تفريغ الخزان تدريجياً لترطيب كامل',
+                icon: Droplets,
+                bgImg: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?q=80&w=800&auto=format&fit=crop',
+                tag: 'ترطيب وهيدريشن',
+                color: 'text-sky-400 border-sky-500/40'
+              },
+              {
+                id: 'onerm',
+                title: 'حاسبة أقصى وزن (1RM)',
+                subtitle: 'One Rep Max Calculator',
+                desc: 'حساب أقصى وزن تستطيع رفعه لتكرار واحد بالمعادلات العلمية',
+                icon: Dumbbell,
+                bgImg: 'https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?q=80&w=800&auto=format&fit=crop',
+                tag: 'معادلات معتمدة',
+                color: 'text-rose-400 border-rose-500/40'
+              },
+              {
+                id: 'plates',
+                title: 'حاسبة طارات البار',
+                subtitle: 'Barbell Plate Calculator',
+                desc: 'توزيع الأوزان والطارات بدقة وبدون تفكير على جانبي البار',
+                icon: Layers,
+                bgImg: 'https://images.unsplash.com/photo-1526506118085-60ce8714f8c5?q=80&w=800&auto=format&fit=crop',
+                tag: 'توزيع فوري',
+                color: 'text-cyan-400 border-cyan-500/40'
+              },
+              {
+                id: 'supplements',
+                title: 'دليل وحاسبة المكملات',
+                subtitle: 'جرعات الكرياتين والواي',
+                desc: 'حساب الجرعات المثالية ومواعيد تناول المكملات حسب وزنك',
+                icon: Pill,
+                bgImg: 'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?q=80&w=800&auto=format&fit=crop',
+                tag: 'بروتوكول علمي',
+                color: 'text-emerald-400 border-emerald-500/40'
+              },
+              {
+                id: 'bodyfat',
+                title: 'حاسبة نسبة الدهون',
+                subtitle: 'طريقة البحرية الأمريكية (Navy)',
+                desc: 'تقدير دقيق لنسبة الدهون والكتلة اللادهنية بشريط القياس',
+                icon: Target,
+                bgImg: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?q=80&w=800&auto=format&fit=crop',
+                tag: 'Navy Formula',
+                color: 'text-amber-400 border-amber-500/40'
+              },
+              {
+                id: 'substitutes',
+                title: 'بدائل التمارين الذكية',
+                subtitle: 'بدائل الأجهزة والكيابل',
+                desc: 'إيجاد بديل مناسب فورياً لأي جهاز مشغول أو غير متوفر بالجيم',
+                icon: RefreshCw,
+                bgImg: 'https://images.unsplash.com/photo-1590487988256-9ed24133863e?q=80&w=800&auto=format&fit=crop',
+                tag: 'مرونة الجيم',
+                color: 'text-indigo-400 border-indigo-500/40'
+              },
+              {
+                id: 'grocery',
+                title: 'قائمة التسوق الرياضية',
+                subtitle: 'تجهيز وجبات الدايت',
+                desc: 'مشتريات البروتين والكارب والدهون الصحية المنظمة حسب الأقسام',
+                icon: ShoppingBag,
+                bgImg: 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?q=80&w=800&auto=format&fit=crop',
+                tag: 'تجهيز الوجبات',
+                color: 'text-lime-400 border-lime-500/40'
+              },
+              {
+                id: 'warmup',
+                title: 'دليل الإحماء والوقاية',
+                subtitle: 'إحماء المفاصل والعضلات',
+                desc: 'بروتوكول تحمية متكامل لرفع حرارة الجسم وحماية الأوتار والمفاصل',
+                icon: ShieldCheck,
+                bgImg: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=800&auto=format&fit=crop',
+                tag: 'وقاية ومثالية',
+                color: 'text-sky-400 border-sky-500/40'
+              }
+            ].map((tool) => {
+              const isActive = activeSubTool === tool.id;
+              const IconComp = tool.icon;
+              return (
+                <div
+                  key={tool.id}
+                  onClick={() => setActiveSubTool(tool.id as any)}
+                  className={`relative shrink-0 w-[240px] sm:w-[270px] h-72 rounded-3xl overflow-hidden cursor-pointer transition-all duration-300 snap-center group select-none ${
+                    isActive
+                      ? 'border-2 border-cyan-400 shadow-2xl shadow-cyan-500/30 scale-[1.02] ring-2 ring-cyan-400/40'
+                      : 'border border-slate-800 hover:border-slate-600 hover:-translate-y-1 shadow-lg'
+                  }`}
+                >
+                  {/* Background Gym Image with Zoom Effect */}
+                  <div
+                    className="absolute inset-0 bg-cover bg-center transition-transform duration-700 ease-out group-hover:scale-110"
+                    style={{ backgroundImage: `url('${tool.bgImg}')` }}
+                  />
+                  
+                  {/* Dark Multi-layer Gradient Overlay for High Readability */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/80 to-slate-950/45 group-hover:via-slate-950/70 transition-colors" />
+
+                  {/* Card Content Header & Footer */}
+                  <div className="relative h-full p-4 flex flex-col justify-between text-right">
+                    
+                    {/* Top Row: Tag & Icon Badge */}
+                    <div className="flex items-center justify-between">
+                      <span className={`px-2.5 py-1 rounded-full text-[11px] font-black bg-slate-950/80 border ${tool.color} backdrop-blur-md`}>
+                        {tool.tag}
+                      </span>
+
+                      <div className={`w-9 h-9 rounded-2xl flex items-center justify-center backdrop-blur-md transition-transform group-hover:scale-110 ${
+                        isActive 
+                          ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/50 font-black' 
+                          : 'bg-slate-900/90 text-white border border-slate-700'
+                      }`}>
+                        <IconComp className="w-4 h-4" />
+                      </div>
+                    </div>
+
+                    {/* Bottom Content: Titles, Desc & Active Button */}
+                    <div>
+                      <span className="text-[11px] font-bold text-cyan-400 block mb-1">
+                        {tool.subtitle}
+                      </span>
+                      <h3 className="text-base sm:text-lg font-black text-white font-heading leading-tight mb-1.5 drop-shadow">
+                        {tool.title}
+                      </h3>
+                      <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed mb-3">
+                        {tool.desc}
+                      </p>
+
+                      <div className={`w-full py-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
+                        isActive
+                          ? 'bg-cyan-400 text-slate-950 shadow-md shadow-cyan-400/40 ring-1 ring-white/40'
+                          : 'bg-slate-900/85 hover:bg-slate-800 text-slate-300 group-hover:text-white border border-slate-800 backdrop-blur-md'
+                      }`}>
+                        {isActive ? (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>الأداة مفعلة الآن</span>
+                          </>
+                        ) : (
+                          <>
+                            <IconComp className="w-3.5 h-3.5 text-cyan-400" />
+                            <span>فتح الأداة</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pt-1">
+            {[
+              {
+                id: 'weight_tracker',
+                title: 'جدول توليد الأوزان',
+                subtitle: '10 خانات يميناً ويساراً',
+                desc: 'سجل أوزان تمارينك العشرة وحفظها تلقائياً بالذاكرة',
+                icon: Scale,
+                bgImg: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?q=80&w=800&auto=format&fit=crop',
+                tag: 'سجل الأوزان',
+                color: 'text-cyan-400 border-cyan-500/40'
+              },
+              {
+                id: 'streak',
+                title: 'تحدي الـ 30 يوماً',
+                subtitle: 'الستريك والانضباط اليومي',
+                desc: 'تتبع مهامك اليومية وبناء عادات حديدية خطوة بخطوة',
+                icon: Flame,
+                bgImg: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?q=80&w=800&auto=format&fit=crop',
+                tag: 'تحدي الأبطال',
+                color: 'text-amber-400 border-amber-500/40'
+              },
+              {
+                id: 'beast_card',
+                title: 'بطاقة وحش الجيم',
+                subtitle: 'جاهزة للستوري والإنستا',
+                desc: 'ولد بطاقة إنجازك الرياضية الفخمة وشاركها على إنستغرام',
+                icon: Award,
+                bgImg: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=800&auto=format&fit=crop',
+                tag: 'Instagram Story',
+                color: 'text-pink-400 border-pink-500/40'
+              },
+              {
+                id: 'live_session',
+                title: 'وضع التمرين المباشر',
+                subtitle: 'Live Workout Mode',
+                desc: 'إدارة الجولات والتكرارات مع مؤقت الراحة الميداني التفاعلي',
+                icon: Zap,
+                bgImg: 'https://images.unsplash.com/photo-1574680096145-d05b474e2155?q=80&w=800&auto=format&fit=crop',
+                tag: 'ميداني مباشر',
+                color: 'text-emerald-400 border-emerald-500/40'
+              },
+              {
+                id: 'timer',
+                title: 'مؤقت الراحة الصوتي',
+                subtitle: 'تنبيه ذكي بين الجولات',
+                desc: 'مؤقت دقيق بالثواني مع أصوات وتنبيهات صوتية فورية',
+                icon: Timer,
+                bgImg: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=800&auto=format&fit=crop',
+                tag: 'تنبيه ذكي',
+                color: 'text-orange-400 border-orange-500/40'
+              },
+              {
+                id: 'logger',
+                title: 'سجل التمارين والـ PRs',
+                subtitle: 'أرقامك وأوزانك القياسية',
+                desc: 'توثيق كل جلسة لتطبيق الزيادة التدريجية Progressive Overload',
+                icon: Activity,
+                bgImg: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?q=80&w=800&auto=format&fit=crop',
+                tag: 'سجل الأبطال',
+                color: 'text-blue-400 border-blue-500/40'
+              },
+              {
+                id: 'water',
+                title: 'خزان شرب الماء اليومي',
+                subtitle: 'تفريغ وتعبئة ذكية',
+                desc: 'حساب احتياجك ومتابعة تفريغ الخزان تدريجياً لترطيب كامل',
+                icon: Droplets,
+                bgImg: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?q=80&w=800&auto=format&fit=crop',
+                tag: 'ترطيب وهيدريشن',
+                color: 'text-sky-400 border-sky-500/40'
+              },
+              {
+                id: 'onerm',
+                title: 'حاسبة أقصى وزن (1RM)',
+                subtitle: 'One Rep Max Calculator',
+                desc: 'حساب أقصى وزن تستطيع رفعه لتكرار واحد بالمعادلات العلمية',
+                icon: Dumbbell,
+                bgImg: 'https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?q=80&w=800&auto=format&fit=crop',
+                tag: 'معادلات معتمدة',
+                color: 'text-rose-400 border-rose-500/40'
+              },
+              {
+                id: 'plates',
+                title: 'حاسبة طارات البار',
+                subtitle: 'Barbell Plate Calculator',
+                desc: 'توزيع الأوزان والطارات بدقة وبدون تفكير على جانبي البار',
+                icon: Layers,
+                bgImg: 'https://images.unsplash.com/photo-1526506118085-60ce8714f8c5?q=80&w=800&auto=format&fit=crop',
+                tag: 'توزيع فوري',
+                color: 'text-cyan-400 border-cyan-500/40'
+              },
+              {
+                id: 'supplements',
+                title: 'دليل وحاسبة المكملات',
+                subtitle: 'جرعات الكرياتين والواي',
+                desc: 'حساب الجرعات المثالية ومواعيد تناول المكملات حسب وزنك',
+                icon: Pill,
+                bgImg: 'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?q=80&w=800&auto=format&fit=crop',
+                tag: 'بروتوكول علمي',
+                color: 'text-emerald-400 border-emerald-500/40'
+              },
+              {
+                id: 'bodyfat',
+                title: 'حاسبة نسبة الدهون',
+                subtitle: 'طريقة البحرية الأمريكية (Navy)',
+                desc: 'تقدير دقيق لنسبة الدهون والكتلة اللادهنية بشريط القياس',
+                icon: Target,
+                bgImg: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?q=80&w=800&auto=format&fit=crop',
+                tag: 'Navy Formula',
+                color: 'text-amber-400 border-amber-500/40'
+              },
+              {
+                id: 'substitutes',
+                title: 'بدائل التمارين الذكية',
+                subtitle: 'بدائل الأجهزة والكيابل',
+                desc: 'إيجاد بديل مناسب فورياً لأي جهاز مشغول أو غير متوفر بالجيم',
+                icon: RefreshCw,
+                bgImg: 'https://images.unsplash.com/photo-1590487988256-9ed24133863e?q=80&w=800&auto=format&fit=crop',
+                tag: 'مرونة الجيم',
+                color: 'text-indigo-400 border-indigo-500/40'
+              },
+              {
+                id: 'grocery',
+                title: 'قائمة التسوق الرياضية',
+                subtitle: 'تجهيز وجبات الدايت',
+                desc: 'مشتريات البروتين والكارب والدهون الصحية المنظمة حسب الأقسام',
+                icon: ShoppingBag,
+                bgImg: 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?q=80&w=800&auto=format&fit=crop',
+                tag: 'تجهيز الوجبات',
+                color: 'text-lime-400 border-lime-500/40'
+              },
+              {
+                id: 'warmup',
+                title: 'دليل الإحماء والوقاية',
+                subtitle: 'إحماء المفاصل والعضلات',
+                desc: 'بروتوكول تحمية متكامل لرفع حرارة الجسم وحماية الأوتار والمفاصل',
+                icon: ShieldCheck,
+                bgImg: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=800&auto=format&fit=crop',
+                tag: 'وقاية ومثالية',
+                color: 'text-sky-400 border-sky-500/40'
+              }
+            ].map((tool) => {
+              const isActive = activeSubTool === tool.id;
+              const IconComp = tool.icon;
+              return (
+                <div
+                  key={tool.id}
+                  onClick={() => setActiveSubTool(tool.id as any)}
+                  className={`relative h-64 rounded-3xl overflow-hidden cursor-pointer transition-all duration-300 group select-none ${
+                    isActive
+                      ? 'border-2 border-cyan-400 shadow-2xl shadow-cyan-500/30 scale-[1.02] ring-2 ring-cyan-400/40'
+                      : 'border border-slate-800 hover:border-slate-600 hover:-translate-y-1 shadow-lg'
+                  }`}
+                >
+                  <div
+                    className="absolute inset-0 bg-cover bg-center transition-transform duration-700 ease-out group-hover:scale-110"
+                    style={{ backgroundImage: `url('${tool.bgImg}')` }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/80 to-slate-950/45 group-hover:via-slate-950/70 transition-colors" />
+
+                  <div className="relative h-full p-4 flex flex-col justify-between text-right">
+                    <div className="flex items-center justify-between">
+                      <span className={`px-2.5 py-1 rounded-full text-[11px] font-black bg-slate-950/80 border ${tool.color} backdrop-blur-md`}>
+                        {tool.tag}
+                      </span>
+
+                      <div className={`w-8 h-8 rounded-2xl flex items-center justify-center backdrop-blur-md transition-transform group-hover:scale-110 ${
+                        isActive 
+                          ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/50 font-black' 
+                          : 'bg-slate-900/90 text-white border border-slate-700'
+                      }`}>
+                        <IconComp className="w-4 h-4" />
+                      </div>
+                    </div>
+
+                    <div>
+                      <span className="text-[11px] font-bold text-cyan-400 block mb-0.5">
+                        {tool.subtitle}
+                      </span>
+                      <h3 className="text-base font-black text-white font-heading leading-tight mb-1">
+                        {tool.title}
+                      </h3>
+                      <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed mb-2.5">
+                        {tool.desc}
+                      </p>
+
+                      <div className={`w-full py-1.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
+                        isActive
+                          ? 'bg-cyan-400 text-slate-950 shadow-md shadow-cyan-400/40 ring-1 ring-white/40'
+                          : 'bg-slate-900/85 hover:bg-slate-800 text-slate-300 group-hover:text-white border border-slate-800 backdrop-blur-md'
+                      }`}>
+                        {isActive ? (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>مفعل الآن</span>
+                          </>
+                        ) : (
+                          <>
+                            <IconComp className="w-3.5 h-3.5 text-cyan-400" />
+                            <span>فتح الأداة</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
       </div>
 
       {/* ================= 0. LIVE GYM WORKOUT SESSION (NEW) ================= */}
@@ -1399,8 +1866,12 @@ export const TraineeToolkit: React.FC<TraineeToolkitProps> = ({ initialSubTool =
 
                   <div className="flex items-center justify-between border-b border-slate-800/80 pb-4 mb-4">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-cyan-500/40 text-sm">
-                        ⚡
+                      <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-cyan-400 flex items-center justify-center bg-slate-950 shadow-lg shadow-cyan-500/40 shrink-0">
+                        <img 
+                          src="/coach.jpg" 
+                          alt="الكابتن فولكوف" 
+                          className="w-full h-full object-cover"
+                        />
                       </div>
                       <div>
                         <span className="text-sm font-black text-white tracking-wider block font-heading">

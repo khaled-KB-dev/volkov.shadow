@@ -35,52 +35,86 @@ export const HomeHero: React.FC<HomeHeroProps> = ({ onNavigate, onOpenInstallMod
       tag: '🔥 كسر الأرقام القياسية',
       title: 'تدريب احترافي بأعلى معايير الشدة والتركيز',
       subtitle: 'VOLKOV SHADOW HEAVY TRAINING',
+      quote: 'الألم مؤقت.. لكن الفخر بالإنجاز والجسد القوي يستمر للأبد.',
+      color: 'from-cyan-500/20 to-blue-500/20 border-cyan-400/50 text-cyan-300',
     },
     {
       src: heroShadowImg,
       tag: '⚡ كتلة عضلية نقية',
       title: 'بناء الأجسام الطبيعي بدون هرمونات أو منشطات',
       subtitle: '100% NATURAL ATHLETE PROTOCOL',
+      quote: 'العضلات لا تُبنى بالكلام.. تُبنى بالحديد والانضباط اليومي.',
+      color: 'from-amber-500/20 to-orange-500/20 border-amber-400/50 text-amber-300',
     },
     {
       src: heroNutritionImg,
       tag: '🥗 تغذية وحساب سعرات دقيق',
       title: '31+ نظام غذائي علمي محسوب الماكروز والبروتين',
       subtitle: 'HIGH PROTEIN PRECISION NUTRITION',
+      quote: 'المطبخ يصنع 70% من النتيجة.. احسب جراماتك واعتني بوقود عضلاتك.',
+      color: 'from-emerald-500/20 to-teal-500/20 border-emerald-400/50 text-emerald-300',
     },
     {
       src: heroWeightsImg,
       tag: '🏋️‍♂️ جدول أوزان التمارين والستريك',
       title: 'سجل أوزانك وتابع تطورك في كل جولة بالجيم',
       subtitle: 'PROGRESSIVE OVERLOAD TRACKER',
+      quote: 'الزيادة التدريجية في الأوزان هي سر النمو العضلي المستمر.',
+      color: 'from-blue-500/20 to-indigo-500/20 border-blue-400/50 text-blue-300',
+    },
+    {
+      src: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?q=80&w=1920&auto=format&fit=crop',
+      tag: '🏆 لا أعذار في صالة الحديد',
+      title: 'الانضباط اليومي هو الفرق بين الهاوي والبطل الحقيقي',
+      subtitle: 'UNSTOPPABLE BEAST DISCIPLINE',
+      quote: 'عندما تفكر في الاستسلام.. تذكر لماذا بدأت رحلتك أول مرة.',
+      color: 'from-rose-500/20 to-red-500/20 border-rose-400/50 text-rose-300',
+    },
+    {
+      src: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?q=80&w=1920&auto=format&fit=crop',
+      tag: '⚔️ منطقة تجاوز الحدود القصوى',
+      title: 'اصنع نسختك الأفضل وتفوق على نفسك كل يوم',
+      subtitle: 'BEYOND HUMAN LIMITS',
+      quote: 'أنت في منافسة مع شخص واحد فقط: نفسك في الأمس.',
+      color: 'from-purple-500/20 to-pink-500/20 border-purple-400/50 text-purple-300',
     },
   ];
 
   useEffect(() => {
     const slideTimer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
-    }, 5000);
+      setIsAnimatingQuote(true);
+      setTimeout(() => {
+        setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+        setIsAnimatingQuote(false);
+      }, 300);
+    }, 4500);
     return () => clearInterval(slideTimer);
   }, [heroSlides.length]);
 
   const handleNextSlide = () => {
-    setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+    setIsAnimatingQuote(true);
+    setTimeout(() => {
+      setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+      setIsAnimatingQuote(false);
+    }, 200);
   };
 
   const handlePrevSlide = () => {
-    setCurrentSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
+    setIsAnimatingQuote(true);
+    setTimeout(() => {
+      setCurrentSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
+      setIsAnimatingQuote(false);
+    }, 200);
   };
 
-  useEffect(() => {
-    const quoteTimer = setInterval(() => {
-      setIsAnimatingQuote(true);
-      setTimeout(() => {
-        setQuoteIndex((prev) => (prev + 1) % COACH_DATA.motivationalQuotes.length);
-        setIsAnimatingQuote(false);
-      }, 400);
-    }, 4000);
-    return () => clearInterval(quoteTimer);
-  }, []);
+  const handleSelectSlide = (idx: number) => {
+    if (idx === currentSlide) return;
+    setIsAnimatingQuote(true);
+    setTimeout(() => {
+      setCurrentSlide(idx);
+      setIsAnimatingQuote(false);
+    }, 200);
+  };
 
   const handleQuickCalc = (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,20 +144,20 @@ export const HomeHero: React.FC<HomeHeroProps> = ({ onNavigate, onOpenInstallMod
   return (
     <div className="relative min-h-[90vh] flex flex-col justify-between overflow-hidden">
       {/* Dynamic Background Slideshow with Smooth Crossfade */}
-      <div className="absolute inset-0 -z-20 overflow-hidden">
+      <div className="absolute inset-0 -z-20 overflow-hidden bg-slate-950">
         {heroSlides.map((slide, index) => (
           <div
             key={index}
             className={`absolute inset-0 bg-cover bg-center transition-all duration-1000 ease-in-out transform ${
-              index === currentSlide ? 'opacity-100 scale-105 filter brightness-90' : 'opacity-0 scale-100'
+              index === currentSlide ? 'opacity-100 scale-105 filter brightness-95 contrast-105' : 'opacity-0 scale-100 pointer-events-none'
             }`}
             style={{ backgroundImage: `url('${slide.src}')` }}
           />
         ))}
       </div>
 
-      {/* Dark Gradient Overlay for Maximum Legibility */}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-gray-950/80 via-gray-950/75 to-gray-950" />
+      {/* Dark Gradient Overlay for Maximum Legibility & Cinematic Atmosphere */}
+      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-gray-950/75 via-gray-950/65 to-gray-950" />
 
       {/* Hero Content */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 md:pt-16 pb-12 w-full text-center">
@@ -132,46 +166,52 @@ export const HomeHero: React.FC<HomeHeroProps> = ({ onNavigate, onOpenInstallMod
         <div className="flex items-center justify-center gap-3 mb-6">
           <button
             onClick={handlePrevSlide}
-            className="p-1.5 rounded-full bg-slate-900/80 border border-slate-700 hover:border-cyan-400 text-slate-300 hover:text-white cursor-pointer transition-all active:scale-95"
+            className="p-2 rounded-xl bg-slate-900/90 border border-slate-700 hover:border-cyan-400 text-slate-300 hover:text-white cursor-pointer transition-all active:scale-95 shadow-lg backdrop-blur-md"
             title="الصورة السابقة"
           >
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-4 h-4" />
           </button>
 
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-950/80 border border-cyan-400/40 text-cyan-300 font-extrabold text-xs md:text-sm shadow-md shadow-cyan-500/20 tracking-wide backdrop-blur-md">
+          <div className={`inline-flex items-center gap-2 px-5 py-2 rounded-2xl bg-gradient-to-r ${heroSlides[currentSlide].color} border shadow-lg shadow-cyan-500/10 tracking-wide backdrop-blur-md transition-all duration-300`}>
             <Flame className="w-4 h-4 text-cyan-400 fill-cyan-400 animate-pulse" />
-            <span>{heroSlides[currentSlide].tag}</span>
+            <span className="font-extrabold text-xs md:text-sm">{heroSlides[currentSlide].tag}</span>
             <span className="text-slate-500">•</span>
-            <span className="font-mono text-cyan-400 text-[11px]">{currentSlide + 1} / {heroSlides.length}</span>
+            <span className="font-mono text-cyan-400 text-xs font-black">{currentSlide + 1} / {heroSlides.length}</span>
           </div>
 
           <button
             onClick={handleNextSlide}
-            className="p-1.5 rounded-full bg-slate-900/80 border border-slate-700 hover:border-cyan-400 text-slate-300 hover:text-white cursor-pointer transition-all active:scale-95"
+            className="p-2 rounded-xl bg-slate-900/90 border border-slate-700 hover:border-cyan-400 text-slate-300 hover:text-white cursor-pointer transition-all active:scale-95 shadow-lg backdrop-blur-md"
             title="الصورة التالية"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-4 h-4" />
           </button>
         </div>
 
         {/* Hero Main Titles - Fluid Responsive Typography */}
-        <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-white uppercase font-heading leading-tight mb-2 drop-shadow-lg">
-          فولكوف تيم <span className="text-cyan-400">VOLKOV</span>
+        <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-white uppercase font-heading leading-tight mb-2 drop-shadow-2xl">
+          فولكوف تيم <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-500">VOLKOV</span>
         </h1>
-        <p className="text-sm sm:text-lg md:text-xl font-extrabold text-cyan-300 tracking-widest uppercase mb-4 drop-shadow">
-          {heroSlides[currentSlide].title}
-        </p>
+        
+        {/* Dynamic Title tied to Slide */}
+        <div className="h-10 sm:h-12 flex items-center justify-center mb-3">
+          <p className={`text-base sm:text-xl md:text-2xl font-extrabold text-cyan-300 tracking-wide uppercase drop-shadow-md transition-all duration-300 transform ${
+            isAnimatingQuote ? 'opacity-0 -translate-y-2' : 'opacity-100 translate-y-0'
+          }`}>
+            {heroSlides[currentSlide].title}
+          </p>
+        </div>
 
         {/* Dynamic Slide Dots Indicator */}
         <div className="flex items-center justify-center gap-2 mb-6">
           {heroSlides.map((_, idx) => (
             <button
               key={idx}
-              onClick={() => setCurrentSlide(idx)}
-              className={`h-2 rounded-full transition-all cursor-pointer ${
+              onClick={() => handleSelectSlide(idx)}
+              className={`h-2.5 rounded-full transition-all cursor-pointer ${
                 idx === currentSlide
-                  ? 'w-8 bg-gradient-to-r from-cyan-400 to-blue-500 shadow-sm shadow-cyan-500/50'
-                  : 'w-2 bg-slate-700 hover:bg-slate-500'
+                  ? 'w-10 bg-gradient-to-r from-cyan-400 to-blue-500 shadow-md shadow-cyan-500/50'
+                  : 'w-2.5 bg-slate-700 hover:bg-slate-500'
               }`}
               title={`عرض شريحة ${idx + 1}`}
             />
@@ -179,13 +219,13 @@ export const HomeHero: React.FC<HomeHeroProps> = ({ onNavigate, onOpenInstallMod
         </div>
 
         {/* Dynamic Rotating Slogan Box */}
-        <div className="h-12 sm:h-14 flex items-center justify-center mb-8 px-4">
+        <div className="min-h-14 sm:min-h-16 flex items-center justify-center mb-8 px-4">
           <div
-            className={`text-base sm:text-xl md:text-2xl font-extrabold text-slate-200 transition-all duration-300 transform drop-shadow ${
-              isAnimatingQuote ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'
+            className={`max-w-2xl px-6 py-2.5 rounded-2xl bg-slate-950/60 border border-slate-800/80 backdrop-blur-md text-sm sm:text-lg md:text-xl font-bold text-slate-200 transition-all duration-300 transform drop-shadow shadow-lg ${
+              isAnimatingQuote ? 'opacity-0 translate-y-2 scale-95' : 'opacity-100 translate-y-0 scale-100'
             }`}
           >
-            "{COACH_DATA.motivationalQuotes[quoteIndex]}"
+            "{heroSlides[currentSlide].quote}"
           </div>
         </div>
 
@@ -592,7 +632,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({ onNavigate, onOpenInstallMod
             <div className="relative shrink-0">
               <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-full overflow-hidden border-3 border-cyan-400 shadow-xl shadow-cyan-500/30 bg-slate-950">
                 <img
-                  src="coach.jpg"
+                  src="/coach.jpg"
                   alt="الكابتن فولكوف شادو"
                   className="w-full h-full object-cover"
                   onError={(e) => {
@@ -624,6 +664,13 @@ export const HomeHero: React.FC<HomeHeroProps> = ({ onNavigate, onOpenInstallMod
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 via-pink-600 to-rose-600 hover:brightness-110 text-white font-bold text-xs sm:text-sm shadow-md shadow-pink-600/30 transition-all cursor-pointer self-center sm:self-auto"
                 >
+                  <div className="w-5 h-5 rounded-full overflow-hidden border border-white/80 shrink-0">
+                    <img 
+                      src="/coach.jpg" 
+                      alt="الكابتن فولكوف" 
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                   <Instagram className="w-4 h-4" />
                   <span>تابعني على إنستغرام</span>
                 </a>

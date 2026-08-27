@@ -84,11 +84,18 @@ export const InstallPromptModal: React.FC<InstallPromptModalProps> = ({ isOpen, 
 
         {/* Modal Header */}
         <div className="text-center mb-6">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center mx-auto mb-3 shadow-lg shadow-cyan-500/30">
-            <Smartphone className="w-8 h-8 text-black stroke-[2.5]" />
+          <div className="w-18 h-18 rounded-3xl overflow-hidden border-2 border-cyan-400 flex items-center justify-center mx-auto mb-3 shadow-xl shadow-cyan-500/30 bg-slate-950">
+            <img 
+              src="/coach.jpg" 
+              alt="أيقونة تطبيق فولكوف تيم" 
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=200&q=80';
+              }}
+            />
           </div>
           <h3 className="text-xl font-black text-white font-heading">
-            تثبيت التطبيق على هاتفك 📲
+            تثبيت تطبيق VOLKOV على هاتفك 📲
           </h3>
           <p className="text-xs sm:text-sm text-slate-300 mt-1">
             تمتع بتجربة تطبيق كامل وسريع بدون متصفح لسهولة الوصول اليومي في الجيم.
