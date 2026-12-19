@@ -145,7 +145,7 @@ export const READY_WORKOUT_SYSTEMS: Record<'ppl' | 'arnold' | 'upper', WorkoutSy
     id: 'arnold',
     name: 'Arnold Split System',
     nameArabic: 'نظام آرنولد شوارزنيجر (Arnold Split)',
-    description: 'النظام الأسطوري لـ آرنولد الذي يدمج العضلات المتقابلة (Agonist/Antagonist) كـ الصدر والظهر معاً لضخ دم خيالي (Pump).',
+    description: 'نظام يدمج العضلات المتقابلة (Agonist/Antagonist) مثل الصدر والظهر معاً لزيادة الكفاءة والتدفق الدموي.',
     daysData: {
       '3 أيام': [
         {

@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, Dumbbell, Utensils, Copy, Share2, Check, RefreshCw, AlertTriangle, ChevronDown, ChevronUp, Droplets, Calculator, Target, Zap, Shield, Flame, Activity } from 'lucide-react';
+import {
+  Dumbbell, Copy, Share2, Check, RefreshCw, AlertTriangle,
+  ChevronDown, ChevronUp, Droplets, Calculator, SlidersHorizontal,
+} from 'lucide-react';
 import { READY_WORKOUT_SYSTEMS } from '../data/workoutSplitsData';
 
 interface SmartPlannerProps {
@@ -7,8 +10,28 @@ interface SmartPlannerProps {
   initialFocusSection?: 'calories' | 'water' | 'faq' | null;
 }
 
-export const SmartPlanner: React.FC<SmartPlannerProps> = ({ onNavigateToExercises, initialFocusSection = null }) => {
-  // Input fields state
+interface GeneratedPlan {
+  age: number;
+  weight: number;
+  height: number;
+  bmr: number;
+  targetCalories: number;
+  proteinGrams: number;
+  carbsGrams: number;
+  fatGrams: number;
+  waterLiters: number;
+  goalLabel: string;
+  expLabel: string;
+  days: number;
+  stepsGoal: string;
+  cardioProtocol: string;
+  workoutSchedule: { day: string; title: string; exercises: string; notes: string }[];
+}
+
+export const SmartPlanner: React.FC<SmartPlannerProps> = ({
+  onNavigateToExercises,
+  initialFocusSection = null,
+}) => {
   const [age, setAge] = useState<string>('24');
   const [weight, setWeight] = useState<string>('75');
   const [height, setHeight] = useState<string>('178');
@@ -16,17 +39,15 @@ export const SmartPlanner: React.FC<SmartPlannerProps> = ({ onNavigateToExercise
   const [goal, setGoal] = useState<'cutting' | 'bulking' | 'strength'>('cutting');
   const [days, setDays] = useState<number>(4);
 
-  // Status & output state
+  const [formError, setFormError] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
-  const [generatedPlan, setGeneratedPlan] = useState<any | null>(null);
+  const [generatedPlan, setGeneratedPlan] = useState<GeneratedPlan | null>(null);
   const [copiedNotification, setCopiedNotification] = useState<boolean>(false);
 
-  // Ready systems state
   const [selectedSystem, setSelectedSystem] = useState<'ppl' | 'arnold' | 'upper'>('ppl');
   const [selectedSplitDays, setSelectedSplitDays] = useState<string>('4 أيام');
   const [copiedSplitNotification, setCopiedSplitNotification] = useState<boolean>(false);
 
-  // Interactive Tools state (Meal Calorie calc & Water calc & 1RM)
   const [calcCalories, setCalcCalories] = useState<string>('2500');
   const [mealBreakdown, setMealBreakdown] = useState<{ protein: number; carbs: number; fats: number } | null>(null);
 
@@ -37,10 +58,8 @@ export const SmartPlanner: React.FC<SmartPlannerProps> = ({ onNavigateToExercise
   const [oneRmReps, setOneRmReps] = useState<string>('8');
   const [oneRmResult, setOneRmResult] = useState<number | null>(null);
 
-  // FAQ Accordion
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
-  // Auto-focus and open FAQ tools when initialFocusSection is supplied
   useEffect(() => {
     if (initialFocusSection === 'calories') {
       setOpenFaq(1);
@@ -62,7 +81,6 @@ export const SmartPlanner: React.FC<SmartPlannerProps> = ({ onNavigateToExercise
     }
   }, [initialFocusSection]);
 
-  // Load from localStorage if present
   useEffect(() => {
     const savedAge = localStorage.getItem('vs_age');
     const savedWeight = localStorage.getItem('vs_weight');
@@ -74,10 +92,25 @@ export const SmartPlanner: React.FC<SmartPlannerProps> = ({ onNavigateToExercise
     if (savedAge) setAge(savedAge);
     if (savedWeight) setWeight(savedWeight);
     if (savedHeight) setHeight(savedHeight);
-    if (savedExp) setExperience(savedExp as any);
-    if (savedGoal) setGoal(savedGoal as any);
-    if (savedDays) setDays(parseInt(savedDays));
+    if (savedExp === 'beginner' || savedExp === 'intermediate' || savedExp === 'advanced') {
+      setExperience(savedExp);
+    }
+    if (savedGoal === 'cutting' || savedGoal === 'bulking' || savedGoal === 'strength') {
+      setGoal(savedGoal);
+    }
+    if (savedDays) {
+      const parsed = parseInt(savedDays, 10);
+      if ([3, 4, 5, 6].includes(parsed)) setDays(parsed);
+    }
   }, []);
+
+  const handleSelectSystem = (sysKey: 'ppl' | 'arnold' | 'upper') => {
+    setSelectedSystem(sysKey);
+    const availableDays = Object.keys(READY_WORKOUT_SYSTEMS[sysKey].daysData);
+    if (!availableDays.includes(selectedSplitDays) && availableDays.length > 0) {
+      setSelectedSplitDays(availableDays[0]);
+    }
+  };
 
   const handleGeneratePlan = (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,12 +118,12 @@ export const SmartPlanner: React.FC<SmartPlannerProps> = ({ onNavigateToExercise
     const w = parseFloat(weight);
     const h = parseFloat(height);
 
-    if (!a || !w || !h || a <= 0 || w <= 0 || h <= 0) {
-      alert('يرجى ملء كافة الحقول الأساسية (العمر، الوزن، الطول) بشكل صحيح.');
+    if (!a || !w || !h || a < 12 || a > 90 || w < 30 || w > 250 || h < 100 || h > 230) {
+      setFormError('يرجى إدخال قيم صحيحة للعمر والوزن والطول.');
       return;
     }
 
-    // Save to localStorage
+    setFormError(null);
     localStorage.setItem('vs_age', age);
     localStorage.setItem('vs_weight', weight);
     localStorage.setItem('vs_height', height);
@@ -101,10 +134,8 @@ export const SmartPlanner: React.FC<SmartPlannerProps> = ({ onNavigateToExercise
     setIsGenerating(true);
 
     setTimeout(() => {
-      // 1. Calculate BMR (Mifflin-St Jeor)
       const bmr = Math.round(10 * w + 6.25 * h - 5 * a + 5);
-      
-      // 2. Activity multiplier based on days
+
       let multiplier = 1.35;
       if (days === 4) multiplier = 1.45;
       else if (days === 5) multiplier = 1.55;
@@ -117,94 +148,91 @@ export const SmartPlanner: React.FC<SmartPlannerProps> = ({ onNavigateToExercise
 
       if (goal === 'cutting') {
         targetCalories -= 450;
-        goalLabel = 'تنشيف (حرق دهون ونحت عضلات)';
+        goalLabel = 'تنشيف وخفض دهون';
         stepsGoal = '12,000 - 15,000 خطوة يومياً';
-        cardioProtocol = '15 إلى 25 دقيقة مشي على سرعة متوسطة مائلة بعد التمرين مباشرة 3-4 مرات أسبوعياً.';
+        cardioProtocol = '15 إلى 25 دقيقة مشي على ميل متوسط بعد التمرين مباشرة 3 إلى 4 مرات أسبوعياً.';
       } else if (goal === 'bulking') {
         targetCalories += 400;
-        goalLabel = 'ضخامة عضلية صافية (Lean Bulk)';
+        goalLabel = 'زيادة عضلية صافية';
         stepsGoal = '8,000 - 10,000 خطوة يومياً';
-        cardioProtocol = '10 إلى 15 دقيقة مشي خفيف مرتين أسبوعياً فقط للمحافظة على صحة القلب وحساسية الإنسولين.';
+        cardioProtocol = '10 إلى 15 دقيقة مشي خفيف مرتين أسبوعياً للحفاظ على صحة القلب وحساسية الإنسولين.';
       } else {
         targetCalories += 200;
-        goalLabel = 'زيادة القوة البدنية والأداء (Strength)';
+        goalLabel = 'تطوير القوة البدنية';
         stepsGoal = '10,000 خطوة يومياً';
-        cardioProtocol = 'تمارين إحماء ديناميكية وإطالات حركية للمفاصل دون استنزاف مخازن الجليكوجين.';
+        cardioProtocol = 'إحماء ديناميكي وإطالات حركية للمفاصل دون إجهاد مخازن الجليكوجين.';
       }
 
-      // Macros calculation
       const proteinGrams = Math.round(w * 2.2);
       const fatGrams = Math.round((targetCalories * 0.22) / 9);
-      const carbsGrams = Math.round((targetCalories - (proteinGrams * 4 + fatGrams * 9)) / 4);
+      const carbsGrams = Math.max(0, Math.round((targetCalories - (proteinGrams * 4 + fatGrams * 9)) / 4));
       const waterLiters = +(w * 0.038).toFixed(1);
 
-      const expLabel = experience === 'beginner' ? 'مبتدئ' : experience === 'intermediate' ? 'متوسط' : 'محترف';
+      const expLabel = experience === 'beginner' ? 'مبتدئ' : experience === 'intermediate' ? 'متوسط' : 'متقدم';
 
-      // Build structured workout schedule
       let workoutSchedule: { day: string; title: string; exercises: string; notes: string }[] = [];
 
       if (experience === 'beginner') {
         if (days === 3) {
           workoutSchedule = [
-            { day: 'اليوم الأول', title: 'كامل الجسم (Full Body A)', exercises: 'ضغط الصدر بالبار + سحب عالي للظهر + سكوات + سمانة', notes: '3 جولات × 10-12 تكرار مع التركيز على التكنيك' },
-            { day: 'اليوم الثاني', title: 'راحة واستشفاء', exercises: 'مشي خفيف 6,000 خطوة + شرب ماء', notes: 'يوم راحة ضروري لنمو الألياف' },
-            { day: 'اليوم الثالث', title: 'كامل الجسم (Full Body B)', exercises: 'ضغط صدر علوي بالدمبل + سحب أرضي كابل + دفع الأرجل (Leg Press) + بلانك', notes: '3 جولات × 10-12 تكرار' },
+            { day: 'اليوم الأول', title: 'كامل الجسم (A)', exercises: 'ضغط الصدر بالبار + سحب عالي للظهر + سكوات + سمانة', notes: '3 جولات × 10-12 تكراراً مع تركيز كامل على الأداء' },
+            { day: 'اليوم الثاني', title: 'راحة واستشفاء', exercises: 'مشي خفيف 6,000 خطوة + ترطيب كافٍ', notes: 'يوم راحة لدعم الاستشفاء' },
+            { day: 'اليوم الثالث', title: 'كامل الجسم (B)', exercises: 'ضغط صدر علوي بالدمبل + سحب أرضي كابل + دفع الأرجل + بلانك', notes: '3 جولات × 10-12 تكراراً' },
             { day: 'اليوم الرابع', title: 'راحة واستشفاء', exercises: 'إطالات خفيفة', notes: 'استشفاء عضلي' },
-            { day: 'اليوم الخامس', title: 'كامل الجسم (Full Body C)', exercises: 'ضغط أكتاف دمبل + بايسبس بالبار + تراسبس كابل + مرجحة خلفي', notes: '3 جولات × 12 تكرار' },
-            { day: 'اليوم السادس والسابع', title: 'راحة تامة', exercises: 'نوم عميق وتغذية متوازنة', notes: 'تجهيز الجسم للأسبوع القادم' }
+            { day: 'اليوم الخامس', title: 'كامل الجسم (C)', exercises: 'ضغط أكتاف دمبل + بايسبس بالبار + ترايسبس كابل + رفرفة خلفي', notes: '3 جولات × 12 تكراراً' },
+            { day: 'اليوم السادس والسابع', title: 'راحة كاملة', exercises: 'نوم منتظم وتغذية متوازنة', notes: 'استعداد للأسبوع التالي' },
           ];
         } else {
           workoutSchedule = [
-            { day: 'اليوم الأول', title: 'الجزء العلوي (Upper Body)', exercises: 'ضغط الصدر بالبار + سحب عالي للظهر + ضغط أكتاف + بايسبس وترايسبس', notes: '3 جولات × 10-12 تكرار' },
-            { day: 'اليوم الثاني', title: 'الجزء السفلي (Lower Body)', exercises: 'سكوات بالبار + ليج بريس + مرجحة فخذ خلفي + سمانة + بطن', notes: '3-4 جولات × 10-12 تكرار' },
-            { day: 'اليوم الثالث', title: 'راحة نشطة', exercises: 'مشي وإطالات', notes: 'استشفاء' },
-            { day: 'اليوم الرابع', title: 'الجزء العلوي (Upper Focus)', exercises: 'ضغط صدر علوي دمبل + سحب أرضي كابل + رفرفة جانبي + ذراعين', notes: '3 جولات × 12 تكرار' },
-            { day: 'اليوم الخامس', title: 'الجزء السفلي والبطن (Lower & Core)', exercises: 'طعن الأمام (Lunges) + ديدليفت خفيف + رفع الأرجل معلقاً', notes: '3 جولات × 12 تكرار' },
-            { day: 'اليوم السادس والسابع', title: 'راحة تامة', exercises: 'استشفاء كامل', notes: 'تغذية ونوم 8 ساعات' }
+            { day: 'اليوم الأول', title: 'الجزء العلوي (A)', exercises: 'ضغط الصدر بالبار + سحب عالي للظهر + ضغط أكتاف + بايسبس وترايسبس', notes: '3 جولات × 10-12 تكراراً' },
+            { day: 'اليوم الثاني', title: 'الجزء السفلي (A)', exercises: 'سكوات بالبار + دفع الأرجل + مرجحة فخذ خلفي + سمانة + بطن', notes: '3-4 جولات × 10-12 تكراراً' },
+            { day: 'اليوم الثالث', title: 'راحة نشطة', exercises: 'مشي خفيف وإطالات', notes: 'استشفاء' },
+            { day: 'اليوم الرابع', title: 'الجزء العلوي (B)', exercises: 'ضغط صدر علوي دمبل + سحب أرضي كابل + رفرفة جانبي + ذراعان', notes: '3 جولات × 12 تكراراً' },
+            { day: 'اليوم الخامس', title: 'الجزء السفلي والوسط', exercises: 'طعن أمامي + ديدليفت خفيف + رفع الأرجل معلقاً', notes: '3 جولات × 12 تكراراً' },
+            { day: 'اليوم السادس والسابع', title: 'راحة كاملة', exercises: 'استشفاء وتغذية متوازنة', notes: 'نوم 7 إلى 9 ساعات' },
           ];
         }
       } else if (experience === 'intermediate') {
         if (days === 3) {
           workoutSchedule = [
-            { day: 'اليوم الأول', title: 'عضلات الدفع (Push)', exercises: 'ضغط صدر بار مستوي + ضغط علوي دمبل + رفرفة جانبي + تراسبس جمجمة', notes: '4 جولات × 8-10 تكرارات' },
-            { day: 'اليوم الثاني', title: 'عضلات السحب (Pull)', exercises: 'ديدليفت أساسي + سحب عالي للظهر + سحب بار منحني + بايسبس بالبار', notes: '4 جولات × 8-10 تكرارات' },
-            { day: 'اليوم الثالث', title: 'عضلات الأرجل والبطن (Legs & Abs)', exercises: 'سكوات بالبار + ليج بريس + مرجحة فخذ خلفي + سمانة + رفع الأرجل معلقاً', notes: '4 جولات × 10-12 تكرار' }
+            { day: 'اليوم الأول', title: 'دفع (Push)', exercises: 'ضغط صدر بار مستوي + ضغط علوي دمبل + رفرفة جانبي + ترايسبس بار', notes: '4 جولات × 8-10 تكرارات' },
+            { day: 'اليوم الثاني', title: 'سحب (Pull)', exercises: 'ديدليفت + سحب عالي للظهر + سحب بار منحني + بايسبس بالبار', notes: '4 جولات × 8-10 تكرارات' },
+            { day: 'اليوم الثالث', title: 'أرجل وبطن (Legs & Core)', exercises: 'سكوات بالبار + دفع الأرجل + مرجحة فخذ خلفي + سمانة + رفع الأرجل', notes: '4 جولات × 10-12 تكراراً' },
           ];
         } else if (days === 4) {
           workoutSchedule = [
-            { day: 'اليوم الأول', title: 'الجزء العلوي (Upper Power)', exercises: 'ضغط الصدر بالبار (أفقي) + سحب بار منحني + ضغط أكتاف + تراسبس كابل', notes: '4 جولات × 6-8 تكرارات (تركيز القوة)' },
-            { day: 'اليوم الثاني', title: 'الجزء السفلي (Lower Power)', exercises: 'سكوات بالبار + ديدليفت روماني + سمانة واقفاً + بلانك', notes: '4 جولات × 6-8 تكرارات' },
-            { day: 'اليوم الثالث', title: 'راحة واستشفاء', exercises: 'كارديو خفيف ومشي 10,000 خطوة', notes: 'إعادة شحن الطاقة' },
-            { day: 'اليوم الرابع', title: 'الجزء العلوي (Upper Hypertrophy)', exercises: 'ضغط صدر علوي دمبل + سحب عالي كابل + رفرفة جانبي وخلفي + سوبر سيت ذراعين', notes: '3-4 جولات × 10-12 تكرار (ضخ دم)' },
-            { day: 'اليوم الخامس', title: 'الجزء السفلي (Lower Hypertrophy)', exercises: 'ليج بريس + طعن الأمام بالدمبل + مرجحة فخذ خلفي + رفع الأرجل معلقاً', notes: '3-4 جولات × 12-15 تكرار' }
+            { day: 'اليوم الأول', title: 'الجزء العلوي (قوة)', exercises: 'ضغط الصدر بالبار + سحب بار منحني + ضغط أكتاف + ترايسبس كابل', notes: '4 جولات × 6-8 تكرارات' },
+            { day: 'اليوم الثاني', title: 'الجزء السفلي (قوة)', exercises: 'سكوات بالبار + ديدليفت روماني + سمانة واقفاً + بلانك', notes: '4 جولات × 6-8 تكرارات' },
+            { day: 'اليوم الثالث', title: 'راحة واستشفاء', exercises: 'مشي 10,000 خطوة وإطالات', notes: 'استشفاء نشط' },
+            { day: 'اليوم الرابع', title: 'الجزء العلوي (تضخيم)', exercises: 'ضغط صدر علوي دمبل + سحب عالي كابل + رفرفة جانبي وخلفي + ذراعان', notes: '3-4 جولات × 10-12 تكراراً' },
+            { day: 'اليوم الخامس', title: 'الجزء السفلي (تضخيم)', exercises: 'دفع الأرجل + طعن أمامي بالدمبل + مرجحة فخذ خلفي + رفع الأرجل', notes: '3-4 جولات × 12-15 تكراراً' },
           ];
         } else if (days === 5) {
           workoutSchedule = [
-            { day: 'اليوم الأول', title: 'الدفع الأول (Push A)', exercises: 'ضغط الصدر بالبار + ضغط علوي دمبل + رفرفة جانبي + تراسبس جمجمة', notes: '4 جولات × 8-10 تكرارات' },
-            { day: 'اليوم الثاني', title: 'السحب الأول (Pull A)', exercises: 'سحب عالي للظهر + سحب أرضي كابل + سحب دمبل مفرد + بايسبس بالبار', notes: '4 جولات × 8-10 تكرارات' },
-            { day: 'اليوم الثالث', title: 'الأرجل والبطن (Legs)', exercises: 'سكوات بالبار + ليج بريس + مرجحة فخذ خلفي + سمانة + بطن', notes: '4 جولات × 10-12 تكرار' },
-            { day: 'اليوم الرابع', title: 'دفع الصدر والكتف المكثف (Push B)', exercises: 'تجميع دمبل (Fly) + المتوازي للصدر + ضغط أكتاف + تراسبس كابل', notes: '3-4 جولات × 10-12 تكرار' },
-            { day: 'اليوم الخامس', title: 'سحب الظهر والذراعين المكثف (Pull B)', exercises: 'ديدليفت أساسي + سحب بار منحني + بايسبس هامر + بايسبس سكوت', notes: '4 جولات × 8-10 تكرارات' }
+            { day: 'اليوم الأول', title: 'دفع (A)', exercises: 'ضغط الصدر بالبار + ضغط علوي دمبل + رفرفة جانبي + ترايسبس بار', notes: '4 جولات × 8-10 تكرارات' },
+            { day: 'اليوم الثاني', title: 'سحب (A)', exercises: 'سحب عالي للظهر + سحب أرضي كابل + سحب دمبل مفرد + بايسبس بار', notes: '4 جولات × 8-10 تكرارات' },
+            { day: 'اليوم الثالث', title: 'أرجل وبطن', exercises: 'سكوات بالبار + دفع الأرجل + مرجحة فخذ خلفي + سمانة + بطن', notes: '4 جولات × 10-12 تكراراً' },
+            { day: 'اليوم الرابع', title: 'دفع (B)', exercises: 'تجميع دمبل + المتوازي للصدر + ضغط أكتاف + ترايسبس كابل', notes: '3-4 جولات × 10-12 تكراراً' },
+            { day: 'اليوم الخامس', title: 'سحب (B)', exercises: 'ديدليفت + سحب بار منحني + بايسبس هامر + بايسبس على المسند', notes: '4 جولات × 8-10 تكرارات' },
           ];
         } else {
           workoutSchedule = [
-            { day: 'اليوم الأول', title: 'دفع ثقيل (Push A)', exercises: 'ضغط الصدر بالبار + ضغط علوي دمبل + رفرفة جانبي + تراسبس جمجمة', notes: '4 جولات × 6-8 تكرارات' },
-            { day: 'اليوم الثاني', title: 'سحب ثقيل (Pull A)', exercises: 'ديدليفت أساسي + سحب عالي للظهر + سحب بار منحني + بايسبس بار', notes: '4 جولات × 6-8 تكرارات' },
-            { day: 'اليوم الثالث', title: 'أرجل تركيز أمامي (Legs A)', exercises: 'سكوات بالبار + ليج بريس + طعن الأمام + سمانة', notes: '4 جولات × 8-10 تكرارات' },
-            { day: 'اليوم الرابع', title: 'دفع عزل وضخ (Push B)', exercises: 'ضغط صدر دمبل مستوي + فتح الصدر (Fly) + ضغط أكتاف + تراسبس كابل', notes: '3-4 جولات × 10-12 تكرار' },
-            { day: 'اليوم الخامس', title: 'سحب عزل وضخ (Pull B)', exercises: 'سحب عالي كابل + سحب دمبل مفرد + بايسبس كابل + بايسبس هامر', notes: '3-4 جولات × 10-12 تكرار' },
-            { day: 'اليوم السادس', title: 'أرجل تركيز خلفي وبطن (Legs B)', exercises: 'ديدليفت روماني + مرجحة فخذ خلفي + رفع الأرجل معلقاً + دراجة بطن', notes: '4 جولات × 10-12 تكرار' }
+            { day: 'اليوم الأول', title: 'دفع (A) — قوة', exercises: 'ضغط الصدر بالبار + ضغط علوي دمبل + رفرفة جانبي + ترايسبس بار', notes: '4 جولات × 6-8 تكرارات' },
+            { day: 'اليوم الثاني', title: 'سحب (A) — قوة', exercises: 'ديدليفت + سحب عالي للظهر + سحب بار منحني + بايسبس بار', notes: '4 جولات × 6-8 تكرارات' },
+            { day: 'اليوم الثالث', title: 'أرجل (A) — تركيز أمامي', exercises: 'سكوات بالبار + دفع الأرجل + طعن أمامي + سمانة', notes: '4 جولات × 8-10 تكرارات' },
+            { day: 'اليوم الرابع', title: 'دفع (B) — حجم تدريبي', exercises: 'ضغط صدر دمبل مستوي + فتح الصدر + ضغط أكتاف + ترايسبس كابل', notes: '3-4 جولات × 10-12 تكراراً' },
+            { day: 'اليوم الخامس', title: 'سحب (B) — حجم تدريبي', exercises: 'سحب عالي كابل + سحب دمبل مفرد + بايسبس كابل + بايسبس هامر', notes: '3-4 جولات × 10-12 تكراراً' },
+            { day: 'اليوم السادس', title: 'أرجل (B) — تركيز خلفي وبطن', exercises: 'ديدليفت روماني + مرجحة فخذ خلفي + رفع الأرجل + تمارين بطن', notes: '4 جولات × 10-12 تكراراً' },
           ];
         }
       } else {
-        // Advanced
         workoutSchedule = [
-          { day: 'اليوم الأول', title: 'الصدر والترابيس (Chest Power)', exercises: 'ضغط الصدر بالبار (أوزان قياسية) + ضغط علوي دمبل + المتوازي للصدر + فتح صدر', notes: '5 جولات هرمية مع دروب سيت أخير' },
-          { day: 'اليوم الثاني', title: 'الظهر والقطنية (Back & Lats)', exercises: 'ديدليفت أولمبي + سحب عالي للظهر + سحب بار منحني ثقيل + سحب أرضي', notes: '5 جولات بأقصى تحكم عصبي' },
-          { day: 'اليوم الثالث', title: 'الأرجل الشاملة (Legs Annihilation)', exercises: 'سكوات بالبار عميق + ليج بريس ثقيل + مرجحة خلفي + سمانة واقفاً', notes: '5 جولات × 8-12 تكرار' },
-          { day: 'اليوم الرابع', title: 'الأكتاف ثلاثية الأبعاد (3D Shoulders)', exercises: 'ضغط أكتاف دمبل ثقيل + رفرفة جانبي كابل + رفرفة خلفي + سحب بار عمودي', notes: '4 جولات سوبر سيت' },
-          { day: 'اليوم الخامس', title: 'الذراعين العملاقة والبطن (Arms & Core)', exercises: 'بايسبس بار + تراسبس جمجمة + بايسبس هامر + تراسبس كابل + رفع الأرجل معلقاً', notes: 'سوبر سيت متواصل لضخ دم أقصى' },
-          { day: 'اليوم السادس', title: 'نقاط الضعف والكارديو (Weak Points & Cardio)', exercises: 'الصدر العلوي + عرض المجنص + 25 دقيقة كارديو عالي الكفاءة', notes: 'صقل التفاصيل والتعريف' }
+          { day: 'اليوم الأول', title: 'الصدر والترابيس', exercises: 'ضغط الصدر بالبار + ضغط علوي دمبل + المتوازي + فتح الصدر', notes: '4-5 جولات مع تدرج مدروس بالأحمال' },
+          { day: 'اليوم الثاني', title: 'الظهر والمنطقة السفلية', exercises: 'ديدليفت + سحب عالي للظهر + سحب بار منحني + سحب أرضي', notes: '4-5 جولات بتحكم كامل في المسار' },
+          { day: 'اليوم الثالث', title: 'الأرجل', exercises: 'سكوات بالبار + دفع الأرجل + مرجحة فخذ خلفي + سمانة واقفاً', notes: '4-5 جولات × 8-12 تكراراً' },
+          { day: 'اليوم الرابع', title: 'الأكتاف', exercises: 'ضغط أكتاف دمبل + رفرفة جانبي كابل + رفرفة خلفي + سحب عمودي', notes: '4 جولات × 10-12 تكراراً' },
+          { day: 'اليوم الخامس', title: 'الذراعان والوسط', exercises: 'بايسبس بار + ترايسبس بار + بايسبس هامر + ترايسبس كابل + رفع الأرجل', notes: '3-4 جولات بفترات راحة منظمة' },
+          { day: 'اليوم السادس', title: 'نقاط الضعف والكارديو', exercises: 'صدر علوي + عرض الظهر + 25 دقيقة كارديو متوسط الشدة', notes: 'تركيز على التوازن العضلي' },
         ];
       }
 
@@ -223,68 +251,63 @@ export const SmartPlanner: React.FC<SmartPlannerProps> = ({ onNavigateToExercise
         days,
         stepsGoal,
         cardioProtocol,
-        workoutSchedule
+        workoutSchedule,
       });
 
       setIsGenerating(false);
-      
-      // Scroll smoothly to results
       setTimeout(() => {
         const resEl = document.getElementById('planner-results');
         if (resEl) resEl.scrollIntoView({ behavior: 'smooth' });
       }, 100);
-    }, 800);
+    }, 500);
+  };
+
+  const buildPlanText = () => {
+    if (!generatedPlan) return '';
+    const lines = [
+      'VOLKOV.SHADOW | البرنامج التدريبي والغذائي',
+      'الحساب: @volkov.shadow',
+      '',
+      `الهدف: ${generatedPlan.goalLabel}`,
+      `المستوى: ${generatedPlan.expLabel} (${generatedPlan.days} أيام أسبوعياً)`,
+      `السعرات المستهدفة: ${generatedPlan.targetCalories} سعرة/يوم`,
+      `البروتين: ${generatedPlan.proteinGrams} غ | الكربوهيدرات: ${generatedPlan.carbsGrams} غ | الدهون: ${generatedPlan.fatGrams} غ`,
+      `الماء: ${generatedPlan.waterLiters} لتر يومياً`,
+      `الخطوات: ${generatedPlan.stepsGoal}`,
+      '',
+      'جدول التمارين الأسبوعي:',
+      ...generatedPlan.workoutSchedule.map(
+        (item) => `${item.day} — ${item.title}: ${item.exercises} (${item.notes})`
+      ),
+      '',
+      `الكارديو: ${generatedPlan.cardioProtocol}`,
+    ];
+    return lines.join('\n');
   };
 
   const handleCopyPlan = () => {
-    if (!generatedPlan) return;
-    let text = `====================================\n`;
-    text += `🔥 برنامج فولكوف تيم التدريبي والغذائي المخصص 🔥\n`;
-    text += `المدرب: @volkov.shadow (Natural Athlete)\n`;
-    text += `====================================\n\n`;
-    text += `[1] البيانات والمؤشرات الحيوية:\n`;
-    text += `• الهدف: ${generatedPlan.goalLabel}\n`;
-    text += `• المستوى: ${generatedPlan.expLabel}\n`;
-    text += `• أيام التمرين: ${generatedPlan.days} أيام أسبوعياً\n`;
-    text += `• السعرات المستهدفة: ${generatedPlan.targetCalories} سعرة حرارية/يوم\n`;
-    text += `• البروتين اليومي: ${generatedPlan.proteinGrams} غرام\n`;
-    text += `• الكربوهيدرات: ~${generatedPlan.carbsGrams} غرام\n`;
-    text += `• الدهون الصحية: ~${generatedPlan.fatGrams} غرام\n`;
-    text += `• احتياج الماء: ${generatedPlan.waterLiters} لتر يومياً\n`;
-    text += `• هدف النشاط: ${generatedPlan.stepsGoal}\n\n`;
-    text += `[2] جدول التمارين الأسبوعي المخصص:\n`;
-    generatedPlan.workoutSchedule.forEach((item: any) => {
-      text += `📅 ${item.day} (${item.title}):\n   - التمارين: ${item.exercises}\n   - الملاحظات: ${item.notes}\n\n`;
-    });
-    text += `[3] بروتوكول الكارديو والإحماء:\n`;
-    text += `• ${generatedPlan.cardioProtocol}\n\n`;
-    text += `تذكر: الانضباط والتكنيك الصحيح هما أساس القوة! 💪\n`;
-
+    const text = buildPlanText();
+    if (!text) return;
     navigator.clipboard.writeText(text).then(() => {
       setCopiedNotification(true);
-      setTimeout(() => setCopiedNotification(false), 3000);
+      setTimeout(() => setCopiedNotification(false), 2500);
     });
   };
 
-  const handleWhatsAppShare = () => {
-    if (!generatedPlan) return;
-    const shareText = encodeURIComponent(
-      `مرحباً كابتن فولكوف! هذا برنامجي الرياضي والغذائي من منصة Volkov Shadow:\n` +
-      `• الهدف: ${generatedPlan.goalLabel}\n` +
-      `• المستوى: ${generatedPlan.expLabel} (${generatedPlan.days} أيام)\n` +
-      `• السعرات: ${generatedPlan.targetCalories} سعرة | البروتين: ${generatedPlan.proteinGrams} غرام\n` +
-      `• الماء: ${generatedPlan.waterLiters} لتر | الخطوات: ${generatedPlan.stepsGoal}`
-    );
-    window.open(`https://api.whatsapp.com/send?text=${shareText}`, '_blank');
-  };
+  const whatsappHref = generatedPlan
+    ? `https://api.whatsapp.com/send?text=${encodeURIComponent(
+        `خطة VOLKOV.SHADOW\nالهدف: ${generatedPlan.goalLabel}\nالمستوى: ${generatedPlan.expLabel} (${generatedPlan.days} أيام)\nالسعرات: ${generatedPlan.targetCalories} سعرة | البروتين: ${generatedPlan.proteinGrams} غ\nالماء: ${generatedPlan.waterLiters} لتر | الخطوات: ${generatedPlan.stepsGoal}`
+      )}`
+    : '#';
 
   const handleCalcMealMacros = () => {
     const cal = parseFloat(calcCalories);
     if (!cal || cal <= 0) return;
-    const protein = Math.round((cal * 0.30) / 4);
-    const carbs = Math.round((cal * 0.50) / 4);
-    const fats = Math.round((cal * 0.20) / 9);
-    setMealBreakdown({ protein, carbs, fats });
+    setMealBreakdown({
+      protein: Math.round((cal * 0.30) / 4),
+      carbs: Math.round((cal * 0.50) / 4),
+      fats: Math.round((cal * 0.20) / 9),
+    });
   };
 
   const handleCalcWater = () => {
@@ -299,371 +322,305 @@ export const SmartPlanner: React.FC<SmartPlannerProps> = ({ onNavigateToExercise
     const w = parseFloat(oneRmWeight);
     const r = parseFloat(oneRmReps);
     if (!w || !r || w <= 0 || r <= 0) return;
-    // Epley Formula: 1RM = Weight * (1 + Reps/30)
-    const rm = Math.round(w * (1 + r / 30));
-    setOneRmResult(rm);
+    setOneRmResult(Math.round(w * (1 + r / 30)));
   };
 
   const handleCopyReadySplit = (sysKey: 'ppl' | 'arnold' | 'upper', daysKey: string) => {
     const sys = READY_WORKOUT_SYSTEMS[sysKey];
-    let text = `جدول تمارين جاهز: ${sys.nameArabic} (${daysKey})\n\n`;
-    sys.daysData[daysKey].forEach((d) => {
-      text += `📅 ${d.day} (${d.focus}):\n   - المجموعات: ${d.target}\n`;
-      if (d.recommendedExercises) {
-        text += `   - أهم التمارين: ${d.recommendedExercises.join(' • ')}\n`;
-      }
-      text += `\n`;
-    });
-    navigator.clipboard.writeText(text).then(() => {
+    const rows = sys.daysData[daysKey] || [];
+    const lines = [
+      `VOLKOV.SHADOW | ${sys.nameArabic} (${daysKey})`,
+      '',
+      ...rows.map((d) => {
+        const extra = d.recommendedExercises ? ` — ${d.recommendedExercises.join('، ')}` : '';
+        return `${d.day} (${d.focus}): ${d.target}${extra}`;
+      }),
+    ];
+    navigator.clipboard.writeText(lines.join('\n')).then(() => {
       setCopiedSplitNotification(true);
       setTimeout(() => setCopiedSplitNotification(false), 2500);
     });
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
-      
-      {/* Page Header */}
-      <div className="text-center max-w-3xl mx-auto mb-10">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-extrabold text-xs md:text-sm mb-4">
-          <Sparkles className="w-4 h-4 text-cyan-400" />
-          <span>المولد الرياضي الذكي الدقيق</span>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-14">
+      {/* Header */}
+      <header className="max-w-3xl mb-10 text-right border-b border-zinc-900 pb-8">
+        <div className="flex items-center gap-2 text-zinc-400 text-xs font-medium tracking-wider uppercase mb-3">
+          <SlidersHorizontal className="w-4 h-4" />
+          <span>إعداد البرنامج</span>
         </div>
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-white uppercase font-heading mb-3">
-          توليد الخطة المخصصة الذكية
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight mb-4">
+          مولّد الخطة التدريبية
         </h1>
-        <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-          أدخل قياساتك بدقة ليقوم النظام بحساب احتياج السعرات، البروتين، توزيع الماكروز، وجدول التمارين المخصص لمستواك وأيامك.
+        <p className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-2xl">
+          أدخل بياناتك الأساسية لحساب السعرات وتوزيع المغذيات وجدول التمارين الأسبوعي المناسب لمستواك وعدد أيامك.
         </p>
-      </div>
+      </header>
 
-      {/* Input Form Card */}
-      <div className="bg-slate-900/90 backdrop-blur-md border border-cyan-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-black/80 mb-12 text-right">
-        <form onSubmit={handleGeneratePlan}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
-            
-            {/* Age */}
+      {/* Form */}
+      <section className="bg-zinc-950 border border-zinc-800 rounded-2xl p-5 sm:p-8 mb-12 text-right">
+        <form onSubmit={handleGeneratePlan} noValidate>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 mb-6">
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-2 uppercase tracking-wide">
-                العمر (سنوات)
-              </label>
+              <label className="block text-xs font-medium text-zinc-400 mb-2">العمر (سنوات)</label>
               <input
                 type="number"
                 value={age}
                 onChange={(e) => setAge(e.target.value)}
-                placeholder="مثال: 24"
+                placeholder="24"
                 min="12"
                 max="90"
-                required
-                className="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-white text-base focus:outline-none transition-colors"
+                className="w-full min-h-[44px] bg-black border border-zinc-800 focus:border-white rounded-xl px-4 py-2.5 text-white font-mono-num text-sm focus:outline-none transition-colors"
               />
             </div>
 
-            {/* Weight */}
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-2 uppercase tracking-wide">
-                الوزن (كيلوغرام)
-              </label>
+              <label className="block text-xs font-medium text-zinc-400 mb-2">الوزن (كغ)</label>
               <input
                 type="number"
                 value={weight}
                 onChange={(e) => setWeight(e.target.value)}
-                placeholder="مثال: 75"
+                placeholder="75"
                 min="30"
                 max="250"
-                required
-                className="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-white text-base focus:outline-none transition-colors"
+                className="w-full min-h-[44px] bg-black border border-zinc-800 focus:border-white rounded-xl px-4 py-2.5 text-white font-mono-num text-sm focus:outline-none transition-colors"
               />
             </div>
 
-            {/* Height */}
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-2 uppercase tracking-wide">
-                الطول (سنتيمتر)
-              </label>
+              <label className="block text-xs font-medium text-zinc-400 mb-2">الطول (سم)</label>
               <input
                 type="number"
                 value={height}
                 onChange={(e) => setHeight(e.target.value)}
-                placeholder="مثال: 178"
+                placeholder="178"
                 min="100"
                 max="230"
-                required
-                className="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-white text-base focus:outline-none transition-colors"
+                className="w-full min-h-[44px] bg-black border border-zinc-800 focus:border-white rounded-xl px-4 py-2.5 text-white font-mono-num text-sm focus:outline-none transition-colors"
               />
             </div>
 
-            {/* Experience Level */}
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-2 uppercase tracking-wide">
-                المستوى التدريبي
-              </label>
+              <label className="block text-xs font-medium text-zinc-400 mb-2">المستوى التدريبي</label>
               <select
                 value={experience}
-                onChange={(e: any) => setExperience(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-white text-base focus:outline-none transition-colors cursor-pointer"
+                onChange={(e) => setExperience(e.target.value as 'beginner' | 'intermediate' | 'advanced')}
+                className="w-full min-h-[44px] bg-black border border-zinc-800 focus:border-white rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none transition-colors cursor-pointer"
               >
                 <option value="beginner">مبتدئ (أقل من 6 أشهر)</option>
-                <option value="intermediate">متوسط (6 أشهر - سنتين)</option>
-                <option value="advanced">محترف ومتقدم (أكثر من سنتين)</option>
+                <option value="intermediate">متوسط (6 أشهر - سنتان)</option>
+                <option value="advanced">متقدم (أكثر من سنتين)</option>
               </select>
             </div>
 
-            {/* Primary Goal */}
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-2 uppercase tracking-wide">
-                الهدف الأساسي
-              </label>
+              <label className="block text-xs font-medium text-zinc-400 mb-2">الهدف الأساسي</label>
               <select
                 value={goal}
-                onChange={(e: any) => setGoal(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-white text-base focus:outline-none transition-colors cursor-pointer"
+                onChange={(e) => setGoal(e.target.value as 'cutting' | 'bulking' | 'strength')}
+                className="w-full min-h-[44px] bg-black border border-zinc-800 focus:border-white rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none transition-colors cursor-pointer"
               >
-                <option value="cutting">🔥 تنشيف وحرق دهون (نحت العضلات)</option>
-                <option value="bulking">⚡ ضخامة عضلية صافية (Lean Bulk)</option>
-                <option value="strength">💪 زيادة القوة والأداء البدني (Strength)</option>
+                <option value="cutting">تنشيف وخفض دهون</option>
+                <option value="bulking">زيادة عضلية صافية</option>
+                <option value="strength">تطوير القوة البدنية</option>
               </select>
             </div>
 
-            {/* Workout Days */}
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-2 uppercase tracking-wide">
-                أيام التمرين أسبوعياً
-              </label>
+              <label className="block text-xs font-medium text-zinc-400 mb-2">أيام التمرين أسبوعياً</label>
               <select
                 value={days}
-                onChange={(e) => setDays(parseInt(e.target.value))}
-                className="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-white text-base focus:outline-none transition-colors cursor-pointer"
+                onChange={(e) => setDays(parseInt(e.target.value, 10))}
+                className="w-full min-h-[44px] bg-black border border-zinc-800 focus:border-white rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none transition-colors cursor-pointer"
               >
-                <option value={3}>3 أيام أسبوعياً (مثالي للمبتدئين والمشغولين)</option>
-                <option value={4}>4 أيام أسبوعياً (Upper / Lower متوازن)</option>
-                <option value={5}>5 أيام أسبوعياً (PPL مكثف)</option>
-                <option value={6}>6 أيام أسبوعياً (جدول احترافي كامل)</option>
+                <option value={3}>3 أيام أسبوعياً</option>
+                <option value={4}>4 أيام أسبوعياً</option>
+                <option value={5}>5 أيام أسبوعياً</option>
+                <option value={6}>6 أيام أسبوعياً</option>
               </select>
             </div>
-
           </div>
 
-          {/* Submit Button */}
+          {formError && (
+            <div className="mb-4 p-3 rounded-lg bg-black border border-zinc-600 text-xs text-zinc-200 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{formError}</span>
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={isGenerating}
-            className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-lg shadow-xl shadow-cyan-500/25 active:scale-98 transition-all cursor-pointer flex items-center justify-center gap-2"
+            className="w-full min-h-[48px] py-3 px-6 rounded-xl bg-white hover:bg-zinc-200 text-black font-semibold text-sm sm:text-base transition-colors cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
           >
             {isGenerating ? (
               <>
-                <RefreshCw className="w-5 h-5 animate-spin" />
-                <span>جاري بناء وهندسة الجدول التدريبي والغذائي...</span>
+                <RefreshCw className="w-4 h-4 animate-spin" />
+                <span>جاري إعداد الخطة...</span>
               </>
             ) : (
-              <>
-                <Sparkles className="w-5 h-5 fill-black" />
-                <span>توليد البرنامج الدقيق الشامل الآن</span>
-              </>
+              <span>توليد البرنامج</span>
             )}
           </button>
         </form>
-      </div>
+      </section>
 
-      {/* Generated Plan Results Section */}
+      {/* Generated Results */}
       {generatedPlan && (
-        <div id="planner-results" className="bg-slate-900/95 backdrop-blur-md border-2 border-cyan-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-cyan-500/10 mb-16 text-right animate-fadeIn">
-          
-          {/* Header row */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-5 mb-6">
+        <section
+          id="planner-results"
+          className="bg-zinc-950 border border-zinc-700 rounded-2xl p-5 sm:p-8 mb-12 text-right animate-fadeIn scroll-mt-20"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800 pb-5 mb-6">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 font-bold text-xs mb-2">
-                <Check className="w-3.5 h-3.5" />
-                تم الحساب بنجاح وفق المعايير العالمية
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-white font-heading">
-                برنامجك المخصص: {generatedPlan.goalLabel}
+              <p className="text-xs text-zinc-400 mb-1">
+                {generatedPlan.expLabel} · {generatedPlan.days} أيام أسبوعياً
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-bold text-white">
+                {generatedPlan.goalLabel}
               </h2>
             </div>
 
-            {/* Quick Action Share Buttons */}
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <button
                 onClick={handleCopyPlan}
-                className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm border border-slate-700 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                className="flex-1 sm:flex-initial min-h-[44px] px-4 rounded-lg bg-white hover:bg-zinc-200 text-black font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
               >
-                {copiedNotification ? (
-                  <>
-                    <Check className="w-4 h-4 text-emerald-400" />
-                    <span className="text-emerald-400">تم النسخ للملاحظات!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4 text-cyan-400" />
-                    <span>نسخ الجدول لملاحظاتك</span>
-                  </>
-                )}
+                {copiedNotification ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                <span>{copiedNotification ? 'تم النسخ' : 'نسخ البرنامج'}</span>
               </button>
 
-              <button
-                onClick={handleWhatsAppShare}
-                className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer shadow-md shadow-emerald-600/30 transition-colors"
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 sm:flex-initial min-h-[44px] px-4 rounded-lg bg-black hover:bg-zinc-900 text-white font-medium text-xs sm:text-sm border border-zinc-700 flex items-center justify-center gap-1.5 transition-colors"
               >
                 <Share2 className="w-4 h-4" />
-                <span>واتساب</span>
-              </button>
+                <span>مشاركة</span>
+              </a>
             </div>
           </div>
 
-          {/* Vital Stats Dashboard Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
-            <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-center">
-              <span className="block text-[11px] font-bold text-slate-400 mb-1">السعرات المستهدفة</span>
-              <span className="text-xl font-black text-amber-400">{generatedPlan.targetCalories}</span>
-              <span className="block text-[10px] text-slate-500">سعرة حرارية/يوم</span>
-            </div>
-
-            <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-center">
-              <span className="block text-[11px] font-bold text-slate-400 mb-1">البروتين اليومي</span>
-              <span className="text-xl font-black text-emerald-400">{generatedPlan.proteinGrams}g</span>
-              <span className="block text-[10px] text-slate-500">للبناء والترميم</span>
-            </div>
-
-            <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-center">
-              <span className="block text-[11px] font-bold text-slate-400 mb-1">الكربوهيدرات</span>
-              <span className="text-xl font-black text-cyan-400">{generatedPlan.carbsGrams}g</span>
-              <span className="block text-[10px] text-slate-500">طاقة التمارين</span>
-            </div>
-
-            <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-center">
-              <span className="block text-[11px] font-bold text-slate-400 mb-1">الدهون الصحية</span>
-              <span className="text-xl font-black text-purple-400">{generatedPlan.fatGrams}g</span>
-              <span className="block text-[10px] text-slate-500">للهرمونات والصحة</span>
-            </div>
-
-            <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-center">
-              <span className="block text-[11px] font-bold text-slate-400 mb-1">احتياج الماء</span>
-              <span className="text-xl font-black text-sky-400">{generatedPlan.waterLiters}L</span>
-              <span className="block text-[10px] text-slate-500">مع التمرين</span>
-            </div>
-
-            <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-center">
-              <span className="block text-[11px] font-bold text-slate-400 mb-1">هدف الخطوات</span>
-              <span className="text-base font-black text-rose-400">{generatedPlan.stepsGoal.split(' ')[0]}</span>
-              <span className="block text-[10px] text-slate-500">نشاط يومي (NEAT)</span>
-            </div>
+          {/* Metrics Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-6">
+            {[
+              { label: 'السعرات', value: `${generatedPlan.targetCalories}`, unit: 'سعرة/يوم' },
+              { label: 'البروتين', value: `${generatedPlan.proteinGrams}g`, unit: 'يومياً' },
+              { label: 'الكربوهيدرات', value: `${generatedPlan.carbsGrams}g`, unit: 'يومياً' },
+              { label: 'الدهون', value: `${generatedPlan.fatGrams}g`, unit: 'يومياً' },
+              { label: 'الماء', value: `${generatedPlan.waterLiters}L`, unit: 'يومياً' },
+              { label: 'الخطوات', value: generatedPlan.stepsGoal.split(' ')[0], unit: 'خطوة/يوم' },
+            ].map((stat) => (
+              <div key={stat.label} className="bg-black p-4 rounded-xl border border-zinc-800 text-center">
+                <span className="block text-[11px] text-zinc-500 mb-1">{stat.label}</span>
+                <span className="font-mono-num text-xl font-bold text-white">{stat.value}</span>
+                <span className="block text-[10px] text-zinc-500 mt-0.5">{stat.unit}</span>
+              </div>
+            ))}
           </div>
 
-          {/* Warmup Safety Alert */}
-          <div className="bg-amber-500/10 border-r-4 border-amber-400 p-4 rounded-xl mb-8 flex items-start gap-3 border border-amber-500/20">
-            <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-            <div className="text-sm text-slate-200 leading-relaxed">
-              <strong className="text-amber-400">تنبيه أمان أساسي من الكابتن فولكوف:</strong> احرص دائماً قبل بدء الجولات الثقيلة على أداء 5-8 دقائق إحماء ديناميكي للمفاصل (الكتف، الحوض، الركبة) وجولتين إحماء بالوزن الفارغ لتجنب أي تمزق أو إصابة مفاجئة.
-            </div>
+          {/* Warmup Notice */}
+          <div className="bg-black border border-zinc-800 p-4 rounded-xl mb-6 flex items-start gap-3">
+            <AlertTriangle className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
+            <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+              <strong className="text-white font-medium">الإحماء والسلامة:</strong> خصّص 5 إلى 8 دقائق للإحماء الديناميكي للمفاصل قبل كل جلسة، مع جولتين تمهيديتين بوزن خفيف قبل الجولات الفعلية.
+            </p>
           </div>
 
-          {/* Structured Workout Plan Cards */}
-          <div className="mb-8">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                <Dumbbell className="w-5 h-5 text-cyan-400" />
-                <span>الجدول التدريبي الأسبوعي المخصص ({generatedPlan.days} أيام)</span>
+          {/* Schedule */}
+          <div className="mb-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                <Dumbbell className="w-4 h-4 text-zinc-300" />
+                <span>الجدول الأسبوعي ({generatedPlan.days} أيام)</span>
               </h3>
               {onNavigateToExercises && (
                 <button
                   onClick={onNavigateToExercises}
-                  className="text-xs text-cyan-400 hover:text-cyan-300 font-bold underline cursor-pointer"
+                  className="text-xs text-zinc-300 hover:text-white underline underline-offset-4 cursor-pointer"
                 >
-                  مشاهدة صور الحركات في مكتبة GIF
+                  عرض التمارين في المكتبة
                 </button>
               )}
             </div>
 
-            <div className="space-y-3">
-              {generatedPlan.workoutSchedule.map((item: any, idx: number) => (
-                <div
-                  key={idx}
-                  className="bg-slate-950/80 border border-slate-800 hover:border-cyan-500/40 rounded-2xl p-4 sm:p-5 transition-all"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-900 pb-2.5 mb-2.5">
+            <div className="divide-y divide-zinc-900 border border-zinc-800 rounded-xl bg-black overflow-hidden">
+              {generatedPlan.workoutSchedule.map((item, idx) => (
+                <div key={idx} className="p-4 sm:p-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-1.5">
                     <div className="flex items-center gap-2.5">
-                      <span className="w-7 h-7 rounded-lg bg-cyan-500/20 text-cyan-400 font-black text-xs flex items-center justify-center">
-                        {idx + 1}
+                      <span className="font-mono-num text-xs text-zinc-500">
+                        {String(idx + 1).padStart(2, '0')}
                       </span>
-                      <strong className="text-base text-white">{item.day}:</strong>
-                      <span className="text-sm font-bold text-cyan-400">{item.title}</span>
+                      <strong className="text-sm text-white">{item.day}</strong>
+                      <span className="text-xs text-zinc-400">· {item.title}</span>
                     </div>
-                    <span className="text-xs text-slate-400 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-800 self-start sm:self-auto">
-                      {item.notes}
-                    </span>
+                    <span className="text-xs text-zinc-500">{item.notes}</span>
                   </div>
-
-                  <p className="text-sm text-slate-300 leading-relaxed">
-                    <strong className="text-emerald-400">التمارين الموصى بها:</strong> {item.exercises}
+                  <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed pr-7">
+                    {item.exercises}
                   </p>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Cardio & Recovery Protocol */}
-          <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 mb-8">
-            <h4 className="text-base font-bold text-cyan-400 mb-2 flex items-center gap-2">
-              <Zap className="w-4 h-4 text-cyan-400" />
-              <span>بروتوكول الكارديو والنشاط المصاحب:</span>
-            </h4>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              {generatedPlan.cardioProtocol} مع الالتزام بـ <strong>{generatedPlan.stepsGoal}</strong> لتسريع حرق الدهون وحماية عضلة القلب.
+          {/* Cardio */}
+          <div className="bg-black p-4 rounded-xl border border-zinc-800 mb-6">
+            <h4 className="text-sm font-semibold text-white mb-1">بروتوكول الكارديو والنشاط</h4>
+            <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+              {generatedPlan.cardioProtocol} الهدف اليومي للنشاط: <strong className="text-zinc-200">{generatedPlan.stepsGoal}</strong>.
             </p>
           </div>
 
-          {/* Bottom Call to Action within results */}
-          <div className="flex flex-col sm:flex-row items-center gap-3">
+          <div className="flex flex-col sm:flex-row items-center gap-2.5">
             <button
               onClick={handleCopyPlan}
-              className="w-full sm:flex-1 py-3.5 px-5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-cyan-500/20"
+              className="w-full sm:flex-1 min-h-[44px] px-5 rounded-lg bg-white hover:bg-zinc-200 text-black font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
             >
-              <Copy className="w-4 h-4 fill-black" />
-              <span>نسخ البرنامج بالكامل لملاحظات الهاتف</span>
+              <Copy className="w-4 h-4" />
+              <span>نسخ البرنامج بالكامل</span>
             </button>
             <button
               onClick={() => {
                 setGeneratedPlan(null);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="w-full sm:w-auto py-3.5 px-6 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm border border-slate-700 cursor-pointer"
+              className="w-full sm:w-auto min-h-[44px] px-6 rounded-lg bg-black hover:bg-zinc-900 text-zinc-300 font-medium text-sm border border-zinc-800 cursor-pointer"
             >
-              تعديل المدخلات
+              تعديل البيانات
             </button>
           </div>
-
-        </div>
+        </section>
       )}
 
-      {/* Ready Workout Splits Browser */}
-      <div className="bg-slate-900/90 backdrop-blur-md border border-cyan-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-black/80 mb-16 text-right">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-6">
+      {/* Ready Workout Splits */}
+      <section className="bg-zinc-950 border border-zinc-800 rounded-2xl p-5 sm:p-8 mb-12 text-right">
+        <div className="flex items-end justify-between gap-4 border-b border-zinc-900 pb-4 mb-6">
           <div>
-            <h2 className="text-xl sm:text-2xl font-black text-white font-heading">
-              البرامج التدريبية الجاهزة (مخصص للمبتدئين والمحترفين)
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              جداول مبسطة ومقسمة حسب أسماء العضلات المستهدفة والمجموعات الحركية
+            <h2 className="text-xl sm:text-2xl font-bold text-white">الجداول الجاهزة</h2>
+            <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+              تقسيمات أسبوعية معتمدة من 3 إلى 6 أيام.
             </p>
           </div>
-          <span className="text-xs text-cyan-400 bg-cyan-500/10 px-2.5 py-1 rounded-lg border border-cyan-500/20 hidden sm:inline">
-            3 إلى 6 أيام
-          </span>
+          <span className="font-mono-num text-xs text-zinc-500 hidden sm:inline">3–6 DAYS</span>
         </div>
 
-        {/* System Selector Tabs */}
-        <div className="grid grid-cols-3 gap-2.5 mb-6">
+        {/* System Tabs */}
+        <div className="grid grid-cols-3 gap-2 mb-4">
           {(['ppl', 'arnold', 'upper'] as const).map((sysKey) => {
             const sys = READY_WORKOUT_SYSTEMS[sysKey];
             const isActive = selectedSystem === sysKey;
             return (
               <button
                 key={sysKey}
-                onClick={() => setSelectedSystem(sysKey)}
-                className={`py-3 px-3 rounded-2xl text-xs sm:text-sm font-black transition-all cursor-pointer text-center ${
+                onClick={() => handleSelectSystem(sysKey)}
+                className={`min-h-[44px] px-3 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-600/30 border border-emerald-400'
-                    : 'bg-slate-950 text-slate-300 hover:bg-slate-800 border border-slate-800'
+                    ? 'bg-white text-black'
+                    : 'bg-black text-zinc-400 hover:text-white border border-zinc-800'
                 }`}
               >
                 {sys.name}
@@ -672,18 +629,18 @@ export const SmartPlanner: React.FC<SmartPlannerProps> = ({ onNavigateToExercise
           })}
         </div>
 
-        {/* Days Filter Pills */}
-        <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-2">
+        {/* Days Tabs */}
+        <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-1 scrollbar-none">
           {Object.keys(READY_WORKOUT_SYSTEMS[selectedSystem].daysData).map((dKey) => {
             const isActive = selectedSplitDays === dKey;
             return (
               <button
                 key={dKey}
                 onClick={() => setSelectedSplitDays(dKey)}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap transition-all cursor-pointer ${
+                className={`min-h-[40px] px-4 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/30 font-black'
-                    : 'bg-slate-950 text-slate-300 hover:bg-slate-800 border border-slate-800'
+                    ? 'bg-zinc-800 text-white border border-zinc-600'
+                    : 'bg-black text-zinc-400 hover:text-white border border-zinc-900'
                 }`}
               >
                 {dKey}
@@ -692,108 +649,108 @@ export const SmartPlanner: React.FC<SmartPlannerProps> = ({ onNavigateToExercise
           })}
         </div>
 
-        {/* Selected System & Days Display Card */}
-        <div className="bg-slate-950 rounded-2xl p-5 border border-slate-800 mb-6">
-          <div className="flex items-center justify-between border-b border-slate-800/80 pb-3 mb-4">
+        {/* Split Display */}
+        <div className="bg-black rounded-xl p-4 sm:p-5 border border-zinc-800">
+          <div className="flex items-start justify-between gap-3 border-b border-zinc-900 pb-3.5 mb-4">
             <div>
-              <h4 className="text-base sm:text-lg font-bold text-white">
-                {READY_WORKOUT_SYSTEMS[selectedSystem].nameArabic} — جدول ({selectedSplitDays})
-              </h4>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <h3 className="text-base font-bold text-white">
+                {READY_WORKOUT_SYSTEMS[selectedSystem].nameArabic} · {selectedSplitDays}
+              </h3>
+              <p className="text-xs text-zinc-400 mt-0.5">
                 {READY_WORKOUT_SYSTEMS[selectedSystem].description}
               </p>
             </div>
             <button
               onClick={() => handleCopyReadySplit(selectedSystem, selectedSplitDays)}
-              className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-300 hover:text-white flex items-center gap-1 cursor-pointer"
+              className="min-h-[38px] px-3 rounded-lg bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 flex items-center gap-1.5 cursor-pointer shrink-0"
             >
-              <Copy className="w-3.5 h-3.5 text-cyan-400" />
-              <span>نسخ</span>
+              {copiedSplitNotification ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedSplitNotification ? 'تم النسخ' : 'نسخ'}</span>
             </button>
           </div>
 
-          {copiedSplitNotification && (
-            <div className="mb-3 p-2 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-bold text-center border border-emerald-500/30 animate-fadeIn">
-              ✅ تم نسخ جدول ({selectedSplitDays}) بنجاح!
-            </div>
-          )}
-
-          <div className="space-y-2.5">
-            {READY_WORKOUT_SYSTEMS[selectedSystem].daysData[selectedSplitDays]?.map((row, idx) => (
+          <div className="divide-y divide-zinc-900">
+            {(READY_WORKOUT_SYSTEMS[selectedSystem].daysData[selectedSplitDays] || []).map((row, idx) => (
               <div
                 key={idx}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-slate-900/90 border border-slate-800"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 py-3"
               >
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-md bg-emerald-500/20 text-emerald-400 text-xs font-black flex items-center justify-center">
-                    {idx + 1}
+                <div className="flex items-center gap-2.5">
+                  <span className="font-mono-num text-xs text-zinc-500 w-5">
+                    {String(idx + 1).padStart(2, '0')}
                   </span>
-                  <strong className="text-sm text-white">{row.day}:</strong>
-                  <span className="text-sm font-bold text-cyan-400">{row.focus}</span>
+                  <strong className="text-sm text-white">{row.day}</strong>
+                  <span className="text-xs sm:text-sm text-zinc-400">· {row.focus}</span>
                 </div>
-                <div className="text-xs text-slate-300 text-right sm:text-left">
-                  {row.target}
-                </div>
+                <span className="text-xs text-zinc-300 pr-7 sm:pr-0">{row.target}</span>
               </div>
             ))}
           </div>
         </div>
+      </section>
 
-      </div>
-
-      {/* Interactive FAQ & Utility Tools Card */}
-      <div id="faq-section-main" className="bg-slate-900/90 backdrop-blur-md border border-cyan-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-black/80 text-right">
-        <div className="flex items-center gap-2 border-b border-slate-800 pb-4 mb-6">
-          <Calculator className="w-5 h-5 text-cyan-400" />
-          <h2 className="text-xl sm:text-2xl font-black text-white font-heading">
-            الأسئلة الشائعة والأدوات الذكية المساعدة
+      {/* FAQ & Calculators Section (exact IDs preserved for Navbar drawer deep-links) */}
+      <section
+        id="faq-section-main"
+        className="bg-zinc-950 border border-zinc-800 rounded-2xl p-5 sm:p-8 text-right scroll-mt-20"
+      >
+        <div className="flex items-center gap-2 border-b border-zinc-900 pb-4 mb-6">
+          <Calculator className="w-5 h-5 text-zinc-300" />
+          <h2 className="text-xl sm:text-2xl font-bold text-white">
+            الأسئلة الشائعة والحاسبات السريعة
           </h2>
         </div>
 
-        <div className="space-y-4">
-          
-          {/* FAQ 1: Macro Split Calculator */}
-          <div id="faq-calories-tool" className="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden scroll-mt-24">
+        <div className="space-y-3">
+          {/* FAQ 1: Calories / Macros Calculator */}
+          <div
+            id="faq-calories-tool"
+            className="bg-black border border-zinc-800 rounded-xl overflow-hidden scroll-mt-24"
+          >
             <button
               onClick={() => setOpenFaq(openFaq === 1 ? null : 1)}
-              className="w-full p-4 flex items-center justify-between text-right font-bold text-sm sm:text-base text-white hover:bg-slate-900/60 transition-colors cursor-pointer"
+              className="w-full min-h-[52px] p-4 flex items-center justify-between gap-3 text-right font-semibold text-sm sm:text-base text-white hover:bg-zinc-950 transition-colors cursor-pointer"
             >
-              <span>كيف أستطيع إكمال سعراتي وتأمين المغذيات؟ (حاسبة الماكروز الذكية)</span>
-              {openFaq === 1 ? <ChevronUp className="w-5 h-5 text-cyan-400" /> : <ChevronDown className="w-5 h-5 text-slate-400" />}
+              <span>حاسبة السعرات وتوزيع المغذيات اليومية</span>
+              {openFaq === 1 ? (
+                <ChevronUp className="w-4 h-4 text-zinc-300 shrink-0" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-zinc-500 shrink-0" />
+              )}
             </button>
 
             {openFaq === 1 && (
-              <div className="p-4 pt-0 border-t border-slate-900 text-sm text-slate-300 animate-fadeIn space-y-3">
-                <p>أدخل سعراتك اليومية المستهدفة لنحسب لك التوزيع المثالي للبروتين والكربوهيدرات والدهون الصحية:</p>
+              <div className="p-4 pt-3 border-t border-zinc-900 text-sm text-zinc-400 animate-fadeIn space-y-3">
+                <p>أدخل السعرات اليومية المستهدفة لحساب توزيع البروتين والكربوهيدرات والدهون:</p>
                 <div className="flex flex-col sm:flex-row gap-2.5">
                   <input
                     type="number"
                     value={calcCalories}
                     onChange={(e) => setCalcCalories(e.target.value)}
-                    placeholder="مثال: 2500"
-                    className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                    placeholder="2500"
+                    className="flex-1 min-h-[44px] bg-zinc-950 border border-zinc-800 rounded-lg px-4 text-sm font-mono-num text-white focus:outline-none focus:border-white"
                   />
                   <button
                     onClick={handleCalcMealMacros}
-                    className="px-6 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black rounded-xl text-sm transition-colors cursor-pointer"
+                    className="min-h-[44px] px-6 bg-white hover:bg-zinc-200 text-black font-semibold rounded-lg text-sm transition-colors cursor-pointer"
                   >
-                    احسب التوزيع
+                    حساب التوزيع
                   </button>
                 </div>
 
                 {mealBreakdown && (
-                  <div className="p-3 bg-slate-900/90 rounded-xl border border-slate-800 grid grid-cols-3 gap-2 text-center mt-2">
+                  <div className="p-4 bg-zinc-950 rounded-xl border border-zinc-800 grid grid-cols-3 gap-2 text-center mt-2">
                     <div>
-                      <span className="block text-xs text-slate-400">البروتين (30%)</span>
-                      <strong className="text-emerald-400 text-base">~{mealBreakdown.protein}g</strong>
+                      <span className="block text-[11px] text-zinc-500 mb-1">البروتين (30%)</span>
+                      <strong className="font-mono-num text-white text-base">{mealBreakdown.protein}g</strong>
+                    </div>
+                    <div className="border-x border-zinc-800">
+                      <span className="block text-[11px] text-zinc-500 mb-1">الكربوهيدرات (50%)</span>
+                      <strong className="font-mono-num text-white text-base">{mealBreakdown.carbs}g</strong>
                     </div>
                     <div>
-                      <span className="block text-xs text-slate-400">الكارب (50%)</span>
-                      <strong className="text-cyan-400 text-base">~{mealBreakdown.carbs}g</strong>
-                    </div>
-                    <div>
-                      <span className="block text-xs text-slate-400">الدهون (20%)</span>
-                      <strong className="text-amber-400 text-base">~{mealBreakdown.fats}g</strong>
+                      <span className="block text-[11px] text-zinc-500 mb-1">الدهون (20%)</span>
+                      <strong className="font-mono-num text-white text-base">{mealBreakdown.fats}g</strong>
                     </div>
                   </div>
                 )}
@@ -802,96 +759,107 @@ export const SmartPlanner: React.FC<SmartPlannerProps> = ({ onNavigateToExercise
           </div>
 
           {/* FAQ 2: Water Calculator */}
-          <div id="faq-water-tool" className="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden scroll-mt-24">
+          <div
+            id="faq-water-tool"
+            className="bg-black border border-zinc-800 rounded-xl overflow-hidden scroll-mt-24"
+          >
             <button
               onClick={() => setOpenFaq(openFaq === 2 ? null : 2)}
-              className="w-full p-4 flex items-center justify-between text-right font-bold text-sm sm:text-base text-white hover:bg-slate-900/60 transition-colors cursor-pointer"
+              className="w-full min-h-[52px] p-4 flex items-center justify-between gap-3 text-right font-semibold text-sm sm:text-base text-white hover:bg-zinc-950 transition-colors cursor-pointer"
             >
-              <span>كم كمية الماء التي يحتاجها جسمي يومياً مع التمرين؟ (حاسبة الترطيب)</span>
-              {openFaq === 2 ? <ChevronUp className="w-5 h-5 text-cyan-400" /> : <ChevronDown className="w-5 h-5 text-slate-400" />}
+              <span>حاسبة الاحتياج اليومي للماء حسب الوزن</span>
+              {openFaq === 2 ? (
+                <ChevronUp className="w-4 h-4 text-zinc-300 shrink-0" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-zinc-500 shrink-0" />
+              )}
             </button>
 
             {openFaq === 2 && (
-              <div className="p-4 pt-0 border-t border-slate-900 text-sm text-slate-300 animate-fadeIn space-y-3">
-                <p>أدخل وزنك لمعرفة كمية الماء اليومية التي تقيك من الجفاف والتشنج العضلي:</p>
+              <div className="p-4 pt-3 border-t border-zinc-900 text-sm text-zinc-400 animate-fadeIn space-y-3">
+                <p>أدخل وزنك بالكيلوغرام لحساب الكمية اليومية المناسبة من الماء مع التمرين:</p>
                 <div className="flex flex-col sm:flex-row gap-2.5">
                   <input
                     type="number"
                     value={waterWeight}
                     onChange={(e) => setWaterWeight(e.target.value)}
-                    placeholder="مثال: 75"
-                    className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                    placeholder="75"
+                    className="flex-1 min-h-[44px] bg-zinc-950 border border-zinc-800 rounded-lg px-4 text-sm font-mono-num text-white focus:outline-none focus:border-white"
                   />
                   <button
                     onClick={handleCalcWater}
-                    className="px-6 py-2.5 bg-sky-500 hover:bg-sky-400 text-slate-950 font-black rounded-xl text-sm transition-colors cursor-pointer flex items-center justify-center gap-1"
+                    className="min-h-[44px] px-6 bg-white hover:bg-zinc-200 text-black font-semibold rounded-lg text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <Droplets className="w-4 h-4" />
-                    <span>احسب الماء</span>
+                    <span>حساب الماء</span>
                   </button>
                 </div>
 
                 {waterResult && (
-                  <div className="p-3 bg-slate-900/90 rounded-xl border border-slate-800 text-center mt-2">
-                    <span className="text-xs text-slate-400 block">الكمية اليومية الموصى بها مع التمرين:</span>
-                    <strong className="text-sky-400 text-lg font-black">{waterResult}</strong>
+                  <div className="p-4 bg-zinc-950 rounded-xl border border-zinc-800 text-center mt-2">
+                    <span className="text-[11px] text-zinc-500 block mb-1">الكمية اليومية الموصى بها</span>
+                    <strong className="font-mono-num text-white text-lg font-bold">{waterResult}</strong>
                   </div>
                 )}
               </div>
             )}
           </div>
 
-          {/* FAQ 3: 1RM Strength Estimator */}
-          <div className="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden">
+          {/* FAQ 3: 1RM Calculator */}
+          <div className="bg-black border border-zinc-800 rounded-xl overflow-hidden">
             <button
               onClick={() => setOpenFaq(openFaq === 3 ? null : 3)}
-              className="w-full p-4 flex items-center justify-between text-right font-bold text-sm sm:text-base text-white hover:bg-slate-900/60 transition-colors cursor-pointer"
+              className="w-full min-h-[52px] p-4 flex items-center justify-between gap-3 text-right font-semibold text-sm sm:text-base text-white hover:bg-zinc-950 transition-colors cursor-pointer"
             >
-              <span>كيف أحسب أقصى وزن لتكرار واحد (1-Rep Max) بدون مخاطرة؟</span>
-              {openFaq === 3 ? <ChevronUp className="w-5 h-5 text-cyan-400" /> : <ChevronDown className="w-5 h-5 text-slate-400" />}
+              <span>حاسبة أقصى وزن تقديري لتكرار واحد (1RM)</span>
+              {openFaq === 3 ? (
+                <ChevronUp className="w-4 h-4 text-zinc-300 shrink-0" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-zinc-500 shrink-0" />
+              )}
             </button>
 
             {openFaq === 3 && (
-              <div className="p-4 pt-0 border-t border-slate-900 text-sm text-slate-300 animate-fadeIn space-y-3">
-                <p>أدخل الوزن الذي رفعته وعدد التكرارات التي أنجزتها بدقة (وفق معادلة إيبلي العلمية):</p>
+              <div className="p-4 pt-3 border-t border-zinc-900 text-sm text-zinc-400 animate-fadeIn space-y-3">
+                <p>أدخل الوزن المرفوع وعدد التكرارات الصحيحة لحساب التقدير وفق معادلة إيبلي:</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <input
                     type="number"
                     value={oneRmWeight}
                     onChange={(e) => setOneRmWeight(e.target.value)}
-                    placeholder="الوزن المرفوع (كغ)"
-                    className="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                    placeholder="الوزن (كغ)"
+                    className="min-h-[44px] bg-zinc-950 border border-zinc-800 rounded-lg px-4 text-sm font-mono-num text-white focus:outline-none focus:border-white"
                   />
                   <input
                     type="number"
                     value={oneRmReps}
                     onChange={(e) => setOneRmReps(e.target.value)}
-                    placeholder="عدد التكرارات (مثال: 8)"
+                    placeholder="التكرارات (مثال: 8)"
                     max="15"
-                    className="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                    className="min-h-[44px] bg-zinc-950 border border-zinc-800 rounded-lg px-4 text-sm font-mono-num text-white focus:outline-none focus:border-white"
                   />
                 </div>
                 <button
                   onClick={handleCalcOneRm}
-                  className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-sm transition-colors cursor-pointer"
+                  className="w-full min-h-[44px] bg-white hover:bg-zinc-200 text-black font-semibold rounded-lg text-sm transition-colors cursor-pointer"
                 >
-                  احسب أقصى وزن تقديري (1RM)
+                  حساب 1RM
                 </button>
 
-                {oneRmResult && (
-                  <div className="p-3 bg-slate-900/90 rounded-xl border border-slate-800 text-center mt-2">
-                    <span className="text-xs text-slate-400 block">أقصى وزن لتكرار واحد تقديري (1RM):</span>
-                    <strong className="text-amber-400 text-xl font-black">{oneRmResult} كغ</strong>
-                    <span className="text-[10px] text-slate-500 block">يساعدك في حساب نسب الجولات (75% أو 85%)</span>
+                {oneRmResult !== null && (
+                  <div className="p-4 bg-zinc-950 rounded-xl border border-zinc-800 text-center mt-2">
+                    <span className="text-[11px] text-zinc-500 block mb-1">التقدير الأقصى لتكرار واحد</span>
+                    <strong className="font-mono-num text-white text-xl font-bold">{oneRmResult} كغ</strong>
+                    <span className="text-[11px] text-zinc-500 block mt-1">
+                      مرجع لتحديد نسب الأحمال في الجولات (70% – 85%).
+                    </span>
                   </div>
                 )}
               </div>
             )}
           </div>
-
         </div>
-      </div>
-
+      </section>
     </div>
   );
 };

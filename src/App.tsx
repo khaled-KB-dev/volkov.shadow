@@ -35,9 +35,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-950 text-slate-100 flex flex-col font-cairo antialiased selection:bg-cyan-500 selection:text-black">
-      
-      {/* Top Navigation Bar */}
+    <div className="min-h-screen bg-black text-zinc-100 flex flex-col antialiased selection:bg-white selection:text-black">
       <Navbar
         activeTab={activeTab}
         setActiveTab={handleTabChange}
@@ -45,11 +43,10 @@ export default function App() {
         onOpenInstallModal={() => setIsInstallModalOpen(true)}
       />
 
-      {/* Main Content Area */}
       <main className="flex-1">
         {activeTab === 'home' && (
-          <HomeHero 
-            onNavigate={handleTabChange} 
+          <HomeHero
+            onNavigate={handleTabChange}
             onOpenInstallModal={() => setIsInstallModalOpen(true)}
           />
         )}
@@ -81,21 +78,17 @@ export default function App() {
         )}
       </main>
 
-      {/* Install PWA Modal */}
-      <InstallPromptModal 
+      <InstallPromptModal
         isOpen={isInstallModalOpen}
         onClose={() => setIsInstallModalOpen(false)}
       />
 
-      {/* Footer */}
       <Footer onNavigate={handleTabChange} />
 
-      {/* Mobile Bottom Navigation (Ergonomic for smartphones) */}
       <MobileBottomNav
         activeTab={activeTab}
         setActiveTab={handleTabChange}
       />
-
     </div>
   );
 }

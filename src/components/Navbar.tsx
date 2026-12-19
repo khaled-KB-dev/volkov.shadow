@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Dumbbell, Utensils, BookOpen, Sparkles, Home, Menu, X, Instagram, Share2, Flame, Timer, Download, Smartphone, Droplets, Scale, Calculator } from 'lucide-react';
+import { Menu, X, Instagram, Smartphone, Calculator, Droplets, Scale, BookOpen, ChevronLeft } from 'lucide-react';
 import { COACH_DATA } from '../data/coachData';
 
 interface NavbarProps {
@@ -9,21 +9,20 @@ interface NavbarProps {
   onOpenInstallModal?: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ 
-  activeTab, 
-  setActiveTab, 
+export const Navbar: React.FC<NavbarProps> = ({
+  activeTab,
+  setActiveTab,
   onOpenQuickPlanner,
-  onOpenInstallModal 
+  onOpenInstallModal,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
-    { id: 'home', label: 'الرئيسية', icon: Home },
-    { id: 'toolkit', label: 'أدوات الجيم', icon: Timer, badge: 'جديد' },
-    { id: 'planner', label: 'المخطط الذكي', icon: Sparkles },
-    { id: 'nutrition', label: 'الأنظمة الغذائية', icon: Utensils, badge: '31+ نظام' },
-    { id: 'exercises', label: 'تمارين GIF', icon: Dumbbell, badge: 'متحرك' },
-    { id: 'encyclopedia', label: 'الموسوعة العلمية', icon: BookOpen },
+    { id: 'home', label: 'الرئيسية' },
+    { id: 'toolkit', label: 'الأدوات' },
+    { id: 'planner', label: 'البرامج' },
+    { id: 'nutrition', label: 'التغذية' },
+    { id: 'exercises', label: 'التمارين' },
   ];
 
   const handleNavClick = (id: string, subTool?: string, focusSection?: 'calories' | 'water' | 'faq') => {
@@ -33,264 +32,230 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-gray-950/95 backdrop-blur-md border-b border-cyan-500/20 shadow-lg shadow-black/40 w-full overflow-hidden">
-      <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-15 sm:h-16 md:h-18 gap-2">
-          
-          {/* Brand zone */}
-          <button 
+    <header className="sticky top-0 z-50 bg-black/95 backdrop-blur-md border-b border-zinc-800/80 w-full">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-14 sm:h-16 gap-4 lg:gap-8">
+
+          {/* Zone 1: Brand wordmark + rounded-square coach icon */}
+          <button
             onClick={() => handleNavClick('home')}
-            className="flex items-center gap-2 sm:gap-2.5 text-right group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-lg p-0.5 shrink-0"
+            className="flex items-center gap-2.5 text-right cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-white rounded-lg shrink-0"
           >
-            <div className="w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-2xl overflow-hidden border-2 border-cyan-400 shadow-md shadow-cyan-500/30 group-hover:scale-105 transition-all shrink-0 bg-slate-950 ring-2 ring-cyan-500/20">
-              <img 
-                src="/coach.jpg" 
-                alt="الكابتن فولكوف شادو" 
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=150&q=80';
-                }}
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl overflow-hidden border border-zinc-700 bg-zinc-900 shrink-0">
+              <img
+                src="/coach.jpg"
+                alt="VOLKOV.SHADOW"
+                className="w-full h-full object-cover grayscale contrast-110"
               />
             </div>
-            <div className="flex flex-col text-right">
-              <span className="text-sm sm:text-base md:text-xl font-black tracking-wide text-white uppercase font-heading group-hover:text-cyan-400 transition-colors whitespace-nowrap">
-                VOLKOV.SHADOW
-              </span>
-              <span className="hidden sm:block text-[10px] md:text-xs font-semibold text-cyan-400 tracking-wider">
-                منصة الأبطال والقوة
-              </span>
-            </div>
+            <span className="text-sm sm:text-base font-semibold tracking-wider text-white whitespace-nowrap shrink-0" dir="ltr">
+              VOLKOV.SHADOW
+            </span>
           </button>
 
-          {/* Desktop Nav Links zone */}
-          <nav className="hidden lg:flex items-center gap-1.5 xl:gap-2">
+          {/* Zone 2: Clean single-line text nav links (Desktop) */}
+          <nav className="hidden lg:flex items-center gap-7">
             {navLinks.map((link) => {
-              const Icon = link.icon;
               const isActive = activeTab === link.id;
               return (
                 <button
                   key={link.id}
                   onClick={() => handleNavClick(link.id)}
-                  className={`relative px-3.5 py-2 rounded-xl text-sm font-bold transition-all duration-200 flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                  className={`relative py-1 text-sm whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
                     isActive
-                      ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/40 shadow-sm shadow-cyan-500/20'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-900/80 border border-transparent'
+                      ? 'text-white font-semibold'
+                      : 'text-zinc-400 hover:text-white font-normal'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-cyan-400' : 'text-slate-400'}`} />
-                  <span>{link.label}</span>
-                  {link.badge && (
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold leading-none ${
-                      isActive ? 'bg-cyan-500 text-black' : 'bg-slate-800 text-cyan-300 border border-cyan-500/30'
-                    }`}>
-                      {link.badge}
-                    </span>
-                  )}
+                  {link.label}
+                  <span
+                    className={`absolute inset-x-0 -bottom-[21px] h-[1.5px] bg-white transition-opacity duration-150 ${
+                      isActive ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  />
                 </button>
               );
             })}
           </nav>
 
-          {/* Desktop Action Zone: Install on Phone + Instagram + Free Plan Button */}
-          <div className="hidden md:flex items-center gap-2 lg:gap-3 shrink-0">
+          {/* Zone 3: Actions (Desktop) */}
+          <div className="hidden lg:flex items-center gap-2.5 shrink-0">
             {onOpenInstallModal && (
               <button
                 onClick={onOpenInstallModal}
-                className="px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 hover:text-cyan-200 text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-sm transition-all whitespace-nowrap"
-                title="تثبيت التطبيق على هاتفك"
+                className="px-3 py-2 text-xs font-medium text-zinc-300 hover:text-white border border-zinc-800 hover:border-zinc-600 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5"
+                title="تثبيت التطبيق"
               >
-                <Smartphone className="w-4 h-4 text-cyan-400 shrink-0" />
-                <span>تثبيت في الهاتف 📲</span>
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>تثبيت</span>
               </button>
             )}
 
-            <a
-              href={COACH_DATA.instagramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="relative p-1 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-pink-500/50 transition-all cursor-pointer shrink-0 flex items-center gap-1.5 px-2"
-              title="تابع المدرب على إنستغرام @volkov.shadow"
-            >
-              <div className="w-6 h-6 rounded-full overflow-hidden border border-pink-500/80 shrink-0">
-                <img 
-                  src="/coach.jpg" 
-                  alt="الكابتن فولكوف" 
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <Instagram className="w-3.5 h-3.5 text-pink-400" />
-            </a>
-
             <button
               onClick={() => {
-                setActiveTab('planner');
                 onOpenQuickPlanner();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="relative px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-500 text-slate-950 font-extrabold text-xs md:text-sm hover:brightness-110 active:scale-95 transition-all shadow-md shadow-amber-500/25 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              className="px-4 py-2 text-xs font-semibold bg-white text-black hover:bg-zinc-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Flame className="w-4 h-4 fill-black shrink-0" />
-              <span>خطتك المجانية</span>
+              إعداد خطة
+            </button>
+
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="p-2 rounded-lg text-zinc-300 hover:text-white border border-zinc-800 hover:border-zinc-600 transition-colors cursor-pointer shrink-0 min-w-[38px] min-h-[38px] flex items-center justify-center"
+              aria-label="القائمة"
+              title="المزيد والأدوات السريعة"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
 
-          {/* Mobile Action Zone: Install on Phone + Free Plan Button + 3 Lines Menu */}
-          <div className="flex md:hidden items-center gap-1.5 shrink-0">
+          {/* Mobile Action Zone: Install + Plan + 3-line Menu */}
+          <div className="flex lg:hidden items-center gap-1.5 shrink-0">
             {onOpenInstallModal && (
               <button
                 onClick={onOpenInstallModal}
-                className="px-2 py-1.5 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-bold text-[11px] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
-                title="تثبيت التطبيق على هاتفك"
+                className="h-9 px-2.5 rounded-lg border border-zinc-800 text-zinc-200 hover:text-white text-xs font-medium flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                title="تثبيت التطبيق"
               >
-                <Smartphone className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                <span className="hidden xs:inline">تثبيت</span>
+                <Smartphone className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">تثبيت</span>
               </button>
             )}
 
             <button
               onClick={() => {
-                setActiveTab('planner');
                 onOpenQuickPlanner();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black text-[11px] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 shadow-sm"
+              className="h-9 px-3 rounded-lg bg-white text-black text-xs font-semibold flex items-center cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Flame className="w-3.5 h-3.5 fill-black shrink-0" />
-              <span>خطة</span>
+              خطة
             </button>
 
-            {/* The 3 Lines Hamburger Menu Button (Top Left) */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-xl bg-slate-900 border border-cyan-500/40 text-cyan-300 hover:text-white hover:bg-slate-800 cursor-pointer shrink-0 transition-colors shadow-sm active:scale-95"
-              aria-label="القائمة الرئيسية"
-              title="القائمة"
+              className="h-9 w-9 rounded-lg border border-zinc-800 text-zinc-200 hover:text-white flex items-center justify-center cursor-pointer shrink-0"
+              aria-label="القائمة"
             >
-              {mobileMenuOpen ? (
-                <X className="w-5 h-5 text-amber-400" />
-              ) : (
-                <Menu className="w-5 h-5 text-cyan-400 stroke-[2.5]" />
-              )}
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
 
         </div>
       </div>
 
-      {/* Mobile Drawer Menu (Visible when clicking 3 Lines) */}
+      {/* Drawer Menu (Direct FAQ calculators, Weight table, Encyclopedia, Instagram) */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-gray-950/98 border-b border-cyan-500/20 px-4 pt-4 pb-6 space-y-3 animate-fadeIn">
-          
-          {/* Dedicated Direct Navigation Cards for Calorie & Water FAQ tools */}
-          <div className="p-3 rounded-2xl bg-slate-900/90 border border-cyan-500/30 space-y-2">
-            <div className="text-[11px] font-bold text-cyan-400 flex items-center gap-1.5 mb-1">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>أدوات الحساب المباشرة (في الأسئلة الشائعة بخطة التمرين):</span>
-            </div>
+        <div className="bg-zinc-950 border-t border-zinc-800/80 border-b animate-fadeIn">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
 
-            <div className="grid grid-cols-2 gap-2">
-              {/* Direct Calorie Calculator (Jumps directly to FAQ Macro & Calorie tool in SmartPlanner) */}
-              <button
-                onClick={() => handleNavClick('planner', undefined, 'calories')}
-                className="p-3 rounded-xl bg-amber-950/50 hover:bg-amber-900/60 border border-amber-500/40 text-right flex flex-col gap-1 cursor-pointer transition-colors"
-              >
-                <div className="flex items-center gap-1.5">
-                  <Calculator className="w-4 h-4 text-amber-400" />
-                  <span className="text-xs font-black text-white">حساب السعرات 🧮</span>
-                </div>
-                <span className="text-[10px] text-slate-300 leading-tight">
-                  الانتقال لحاسبة السعرات والماكروز
-                </span>
-              </button>
-
-              {/* Direct Water Calculator (Jumps directly to FAQ Water tool in SmartPlanner) */}
-              <button
-                onClick={() => handleNavClick('planner', undefined, 'water')}
-                className="p-3 rounded-xl bg-sky-950/50 hover:bg-sky-900/60 border border-sky-500/40 text-right flex flex-col gap-1 cursor-pointer transition-colors"
-              >
-                <div className="flex items-center gap-1.5">
-                  <Droplets className="w-4 h-4 text-sky-400" />
-                  <span className="text-xs font-black text-white">حساب الماء 💧</span>
-                </div>
-                <span className="text-[10px] text-slate-300 leading-tight">
-                  الانتقال لحساب الماء حسب الوزن
-                </span>
-              </button>
-            </div>
-
-            {/* Direct Weight 10-Row Table Generator Card */}
-            <button
-              onClick={() => handleNavClick('toolkit', 'weight_tracker')}
-              className="w-full p-2.5 rounded-xl bg-cyan-950/50 hover:bg-cyan-900/60 border border-cyan-500/40 text-right flex items-center justify-between cursor-pointer transition-colors"
-            >
-              <div className="flex items-center gap-2">
-                <Scale className="w-4 h-4 text-cyan-400" />
-                <span className="text-xs font-black text-white">جدول توليد الأوزان (10 خانات يمين ويسار)</span>
-              </div>
-              <span className="text-[10px] text-cyan-300 font-bold bg-cyan-500/20 px-2 py-0.5 rounded-md">
-                فتح الجدول 📋
-              </span>
-            </button>
-          </div>
-
-          {onOpenInstallModal && (
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenInstallModal();
-              }}
-              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-black text-xs flex items-center justify-center gap-2 shadow-md shadow-cyan-500/25 cursor-pointer"
-            >
-              <Smartphone className="w-4 h-4" />
-              <span>تثبيت التطبيق على هاتفك 📲</span>
-            </button>
-          )}
-
-          <div className="space-y-1 pt-1">
-            {navLinks.map((link) => {
-              const Icon = link.icon;
-              const isActive = activeTab === link.id;
-              return (
+            {/* Quick Calculators & Weight Log */}
+            <div>
+              <p className="text-xs font-medium text-zinc-500 mb-3">وصول مباشر</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <button
-                  key={link.id}
-                  onClick={() => handleNavClick(link.id)}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold cursor-pointer transition-colors ${
-                    isActive
-                      ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/40'
-                      : 'text-slate-300 hover:bg-slate-900/80 border border-slate-900'
-                  }`}
+                  onClick={() => handleNavClick('planner', undefined, 'calories')}
+                  className="p-3.5 rounded-xl bg-zinc-900/70 hover:bg-zinc-900 border border-zinc-800 text-right flex items-center justify-between gap-3 cursor-pointer transition-colors min-h-[56px]"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Icon className={`w-4 h-4 ${isActive ? 'text-cyan-400' : 'text-slate-400'}`} />
-                    <span>{link.label}</span>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Calculator className="w-4 h-4 text-zinc-300 shrink-0" />
+                    <div className="min-w-0">
+                      <span className="text-sm font-medium text-white block truncate">حاسبة السعرات</span>
+                      <span className="text-xs text-zinc-500 block truncate">الأسئلة الشائعة في البرامج</span>
+                    </div>
                   </div>
-                  {link.badge && (
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-                      {link.badge}
-                    </span>
-                  )}
+                  <ChevronLeft className="w-4 h-4 text-zinc-600 shrink-0" />
                 </button>
-              );
-            })}
-          </div>
 
-          <div className="pt-2 border-t border-slate-800/80 flex items-center gap-3">
-            <a
-              href={COACH_DATA.instagramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-900/60 via-pink-900/60 to-red-900/60 border border-pink-500/30 text-white font-bold text-center text-xs flex items-center justify-center gap-2.5"
-            >
-              <div className="w-5 h-5 rounded-full overflow-hidden border border-pink-400 shrink-0">
-                <img 
-                  src="/coach.jpg" 
-                  alt="الكابتن فولكوف" 
-                  className="w-full h-full object-cover"
-                />
+                <button
+                  onClick={() => handleNavClick('planner', undefined, 'water')}
+                  className="p-3.5 rounded-xl bg-zinc-900/70 hover:bg-zinc-900 border border-zinc-800 text-right flex items-center justify-between gap-3 cursor-pointer transition-colors min-h-[56px]"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Droplets className="w-4 h-4 text-zinc-300 shrink-0" />
+                    <div className="min-w-0">
+                      <span className="text-sm font-medium text-white block truncate">حاسبة الماء</span>
+                      <span className="text-xs text-zinc-500 block truncate">الاحتياج اليومي حسب الوزن</span>
+                    </div>
+                  </div>
+                  <ChevronLeft className="w-4 h-4 text-zinc-600 shrink-0" />
+                </button>
+
+                <button
+                  onClick={() => handleNavClick('toolkit', 'weight_tracker')}
+                  className="p-3.5 rounded-xl bg-zinc-900/70 hover:bg-zinc-900 border border-zinc-800 text-right flex items-center justify-between gap-3 cursor-pointer transition-colors min-h-[56px]"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Scale className="w-4 h-4 text-zinc-300 shrink-0" />
+                    <div className="min-w-0">
+                      <span className="text-sm font-medium text-white block truncate">سجل الأوزان</span>
+                      <span className="text-xs text-zinc-500 block truncate">جدول من 10 صفوف محفوظ محلياً</span>
+                    </div>
+                  </div>
+                  <ChevronLeft className="w-4 h-4 text-zinc-600 shrink-0" />
+                </button>
               </div>
-              <Instagram className="w-4 h-4 text-pink-400" />
-              <span>إنستغرام @volkov.shadow</span>
-            </a>
+            </div>
+
+            {/* Sections */}
+            <div className="border-t border-zinc-800/80 pt-4 divide-y divide-zinc-900">
+              {[
+                ...navLinks,
+                { id: 'encyclopedia', label: 'الموسوعة العلمية' },
+              ].map((link) => {
+                const isActive = activeTab === link.id;
+                return (
+                  <button
+                    key={link.id}
+                    onClick={() => handleNavClick(link.id)}
+                    className={`w-full flex items-center justify-between py-3 text-sm cursor-pointer transition-colors ${
+                      isActive ? 'text-white font-semibold' : 'text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      {link.id === 'encyclopedia' && <BookOpen className="w-4 h-4 text-zinc-500" />}
+                      {link.label}
+                    </span>
+                    <ChevronLeft className="w-4 h-4 text-zinc-600" />
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Footer actions inside drawer */}
+            <div className="border-t border-zinc-800/80 pt-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              {onOpenInstallModal && (
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenInstallModal();
+                  }}
+                  className="flex-1 py-3 px-4 rounded-xl bg-white text-black text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Smartphone className="w-4 h-4" />
+                  <span>تثبيت التطبيق على الهاتف</span>
+                </button>
+              )}
+
+              <a
+                href={COACH_DATA.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 py-3 px-4 rounded-xl border border-zinc-800 hover:border-zinc-600 text-zinc-200 text-xs font-medium flex items-center justify-center gap-2.5 transition-colors"
+              >
+                <div className="w-5 h-5 rounded-md overflow-hidden border border-zinc-700 shrink-0">
+                  <img
+                    src="/coach.jpg"
+                    alt="VOLKOV.SHADOW"
+                    className="w-full h-full object-cover grayscale"
+                  />
+                </div>
+                <Instagram className="w-4 h-4 text-zinc-400" />
+                <span dir="ltr">{COACH_DATA.handle}</span>
+              </a>
+            </div>
           </div>
         </div>
       )}

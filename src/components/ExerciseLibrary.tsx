@@ -1,19 +1,19 @@
 import React, { useState, useMemo } from 'react';
-import { Dumbbell, Search, Filter, Play, Check, Plus, Trash2, Copy, X, AlertCircle, Info, Sparkles, ShieldCheck } from 'lucide-react';
+import { Dumbbell, Search, Check, Plus, Trash2, Copy, X, AlertCircle, ShieldCheck } from 'lucide-react';
 import { EXERCISES_DATA, Exercise } from '../data/exercisesData';
+import { MEDIA_ASSETS } from '../data/mediaAssets';
 
 export const ExerciseLibrary: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeModalExercise, setActiveModalExercise] = useState<Exercise | null>(null);
 
-  // My Daily Routine Builder state
   const [myRoutine, setMyRoutine] = useState<Exercise[]>([]);
   const [isRoutineDrawerOpen, setIsRoutineDrawerOpen] = useState<boolean>(false);
   const [copiedRoutineNotice, setCopiedRoutineNotice] = useState<boolean>(false);
 
   const categories = [
-    { id: 'all', label: 'الكل (30+ تمرين)' },
+    { id: 'all', label: `الكل (${EXERCISES_DATA.length})` },
     { id: 'chest', label: 'الصدر' },
     { id: 'back', label: 'الظهر' },
     { id: 'legs', label: 'الأرجل' },
@@ -24,117 +24,122 @@ export const ExerciseLibrary: React.FC = () => {
   ];
 
   const filteredExercises = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return EXERCISES_DATA.filter((item) => {
       const matchCat = selectedCategory === 'all' || item.category === selectedCategory;
       const matchQuery =
-        searchQuery.trim() === '' ||
-        item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.tags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase()));
-
+        q === '' ||
+        item.title.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q) ||
+        item.tags.some((t) => t.toLowerCase().includes(q));
       return matchCat && matchQuery;
     });
   }, [selectedCategory, searchQuery]);
 
   const handleToggleRoutine = (exercise: Exercise, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    if (myRoutine.some((ex) => ex.id === exercise.id)) {
-      setMyRoutine(myRoutine.filter((ex) => ex.id !== exercise.id));
-    } else {
-      setMyRoutine([...myRoutine, exercise]);
-    }
+    setMyRoutine((prev) =>
+      prev.some((ex) => ex.id === exercise.id)
+        ? prev.filter((ex) => ex.id !== exercise.id)
+        : [...prev, exercise]
+    );
   };
 
   const handleCopyRoutine = () => {
     if (myRoutine.length === 0) return;
-    let text = `====================================\n`;
-    text += `🏋️ قائمتي التدريبية اليومية من Volkov Shadow 🏋️\n`;
-    text += `====================================\n\n`;
-    myRoutine.forEach((ex, idx) => {
-      text += `${idx + 1}. ${ex.title} (${ex.categoryArabic})\n`;
-      text += `   - الأدوات: ${ex.equipment}\n`;
-      text += `   - العضلة المستهدفة: ${ex.targetMuscles}\n\n`;
-    });
-    text += `نصيحة الكابتن فولكوف: حافظ على التكنيك السليم والإحماء قبل الأوزان الثقيلة! 💪\n`;
-
-    navigator.clipboard.writeText(text).then(() => {
+    const lines = [
+      'VOLKOV.SHADOW | قائمة التمارين اليومية',
+      '',
+      ...myRoutine.map(
+        (ex, idx) =>
+          `${idx + 1}. ${ex.title} (${ex.categoryArabic}) — الأداة: ${ex.equipment} | العضلة: ${ex.targetMuscles}`
+      ),
+      '',
+      'التزم بالإحماء المناسب والتكنيك المنضبط قبل زيادة الأوزان.',
+    ];
+    navigator.clipboard.writeText(lines.join('\n')).then(() => {
       setCopiedRoutineNotice(true);
       setTimeout(() => setCopiedRoutineNotice(false), 2500);
     });
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
-      
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-14">
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto mb-10">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-extrabold text-xs md:text-sm mb-4">
-          <Dumbbell className="w-4 h-4 text-cyan-400" />
-          <span>الموسوعة الاحترافية للتمارين الحركية (GIF)</span>
+      <header className="max-w-3xl mb-10 text-right border-b border-zinc-900 pb-8">
+        <div className="flex items-center gap-2 text-zinc-400 text-xs font-medium tracking-wider uppercase mb-3">
+          <Dumbbell className="w-4 h-4" />
+          <span>مرجع الأداء الحركي</span>
         </div>
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-white uppercase font-heading mb-3">
-          مكتبة التمارين التفاعلية
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight mb-4">
+          مكتبة التمارين
         </h1>
-        <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-          شاهد الحركة والتكنيك الصحيح لجميع عضلات الجسم بصور متحركة عالية الدقة لتفادي الأخطاء والإصابات وبناء عضلات صافية.
+        <p className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-2xl">
+          توضيحات حركية لجميع المجموعات العضلية مع شرح الأداء السليم والأدوات المطلوبة. يمكنك تحديد تمارينك وبناء قائمة الجلسة اليومية.
         </p>
-      </div>
+      </header>
 
-      {/* Floating Routine Builder Bar if items selected */}
+      {/* Sticky Selected Routine Bar */}
       {myRoutine.length > 0 && (
-        <div className="sticky top-20 z-30 mb-8 bg-slate-900/95 backdrop-blur-md border-2 border-emerald-500/60 rounded-2xl p-3.5 shadow-xl shadow-emerald-500/15 flex items-center justify-between gap-3 text-right">
+        <div className="sticky top-18 z-30 mb-6 bg-zinc-950/95 backdrop-blur-md border border-white/40 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-right">
           <div className="flex items-center gap-3">
-            <span className="w-8 h-8 rounded-xl bg-emerald-500 text-slate-950 font-black text-sm flex items-center justify-center">
+            <span className="font-mono-num w-8 h-8 rounded-lg bg-white text-black font-bold text-sm flex items-center justify-center shrink-0">
               {myRoutine.length}
             </span>
             <div>
-              <span className="text-sm font-bold text-white block">جدولي التدريبي المختار لليوم</span>
-              <span className="text-xs text-emerald-400">جاهز للنسخ أو العرض</span>
+              <span className="text-sm font-semibold text-white block">تمارين الجلسة المختارة</span>
+              <span className="text-xs text-zinc-400">جاهزة للعرض أو النسخ</span>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <button
               onClick={() => setIsRoutineDrawerOpen(true)}
-              className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm cursor-pointer shadow-md shadow-emerald-500/20"
+              className="min-h-[40px] px-3.5 rounded-lg bg-white hover:bg-zinc-200 text-black font-semibold text-xs cursor-pointer transition-colors"
             >
-              عرض التمارين ({myRoutine.length})
+              عرض القائمة ({myRoutine.length})
             </button>
             <button
               onClick={handleCopyRoutine}
-              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold border border-slate-700 cursor-pointer flex items-center gap-1"
+              className="min-h-[40px] px-3.5 rounded-lg bg-black hover:bg-zinc-900 text-zinc-200 text-xs font-medium border border-zinc-800 cursor-pointer flex items-center gap-1.5 transition-colors"
             >
-              <Copy className="w-3.5 h-3.5 text-cyan-400" />
-              <span>{copiedRoutineNotice ? 'تم النسخ!' : 'نسخ القائمة'}</span>
+              {copiedRoutineNotice ? (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  <span>تم النسخ</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>نسخ</span>
+                </>
+              )}
             </button>
           </div>
         </div>
       )}
 
-      {/* Search & Category Filter Toolbar */}
-      <div className="bg-slate-900/90 backdrop-blur-md border border-cyan-500/30 rounded-3xl p-5 sm:p-6 shadow-xl shadow-black/60 mb-8 text-right">
-        
-        {/* Search Bar */}
-        <div className="relative mb-5">
-          <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+      {/* Search & Category Filter */}
+      <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 sm:p-5 mb-8 text-right space-y-4">
+        <div className="relative">
+          <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="ابحث باسم التمرين أو العضلة (مثال: بنش بريس، سكوات، ديدليفت، بايسبس)..."
-            className="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-2xl pr-12 pl-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none transition-colors"
+            placeholder="ابحث باسم التمرين أو العضلة (بنش بريس، سكوات، ديدليفت، سحب)..."
+            className="w-full min-h-[44px] bg-black border border-zinc-800 focus:border-white rounded-xl pr-10 pl-14 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none transition-colors"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white cursor-pointer"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-zinc-400 hover:text-white cursor-pointer"
             >
               مسح
             </button>
           )}
         </div>
 
-        {/* Category Filter Pills */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
           {categories.map((cat) => {
             const isActive = selectedCategory === cat.id;
@@ -142,10 +147,10 @@ export const ExerciseLibrary: React.FC = () => {
               <button
                 key={cat.id}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all cursor-pointer ${
+                className={`min-h-[40px] px-4 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-cyan-500 text-slate-950 font-black shadow-md shadow-cyan-500/30'
-                    : 'bg-slate-950 text-slate-300 hover:bg-slate-800 border border-slate-800'
+                    ? 'bg-white text-black font-semibold'
+                    : 'bg-black text-zinc-400 hover:text-white border border-zinc-800'
                 }`}
               >
                 {cat.label}
@@ -153,246 +158,252 @@ export const ExerciseLibrary: React.FC = () => {
             );
           })}
         </div>
-
       </div>
 
-      {/* Grid Results Header */}
-      <div className="flex items-center justify-between text-right mb-6 px-1">
-        <span className="text-sm font-bold text-slate-300">
-          عرض <span className="text-cyan-400 font-extrabold">{filteredExercises.length}</span> تمرين حركي
+      {/* Results Header */}
+      <div className="flex items-center justify-between text-right mb-5 px-1 border-b border-zinc-900 pb-3">
+        <span className="text-sm text-zinc-400">
+          التمارين المعروضة: <strong className="font-mono-num text-white">{filteredExercises.length}</strong>
         </span>
-        <span className="text-xs text-slate-400">انقر على أي تمرين لعرض الشرح والأداء الكامل</span>
+        <span className="text-xs text-zinc-500">اختر التمرين لعرض التفاصيل</span>
       </div>
 
-      {/* Exercises Cards Grid */}
+      {/* Exercise Cards */}
       {filteredExercises.length === 0 ? (
-        <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-12 text-center">
-          <AlertCircle className="w-12 h-12 text-slate-500 mx-auto mb-3" />
-          <h3 className="text-lg font-bold text-white mb-1">لم نجد تمارين مطابقة</h3>
-          <p className="text-sm text-slate-400">جرب البحث بكلمة أخرى أو اختر تصنيف عضلة مختلف.</p>
+        <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-12 text-center">
+          <AlertCircle className="w-8 h-8 text-zinc-500 mx-auto mb-3" />
+          <h3 className="text-base font-semibold text-white mb-1">لا توجد تمارين مطابقة</h3>
+          <p className="text-xs sm:text-sm text-zinc-400">جرّب عبارة بحث أخرى أو تصنيفاً مختلفاً.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {filteredExercises.map((exercise) => {
             const isAdded = myRoutine.some((ex) => ex.id === exercise.id);
             return (
-              <div
+              <article
                 key={exercise.id}
                 onClick={() => setActiveModalExercise(exercise)}
-                className="bg-slate-900/90 border border-slate-800 hover:border-cyan-500/60 rounded-3xl overflow-hidden shadow-xl shadow-black/60 hover:shadow-cyan-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between cursor-pointer group text-right"
+                className="bg-zinc-950 border border-zinc-800 hover:border-zinc-500 rounded-2xl overflow-hidden transition-colors flex flex-col justify-between cursor-pointer group text-right"
               >
-                {/* GIF Image Container (White background for sharp gif visibility) */}
-                <div className="relative w-full h-56 bg-white flex items-center justify-center overflow-hidden border-b border-slate-800">
+                {/* GIF Frame (kept white so dark anatomical GIFs remain crisp) */}
+                <div className="relative w-full h-52 bg-white flex items-center justify-center overflow-hidden border-b border-zinc-800">
                   <img
                     src={exercise.gifUrl}
                     alt={exercise.title}
                     loading="lazy"
-                    className="max-h-full max-w-full object-contain p-2 group-hover:scale-105 transition-transform duration-300"
+                    referrerPolicy="no-referrer"
+                    className="max-h-full max-w-full object-contain p-2 transition-transform duration-300 group-hover:scale-105"
                     onError={(e) => {
-                      // Fallback placeholder if link breaks
-                      (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=400&q=80';
+                      const img = e.currentTarget;
+                      img.onerror = null;
+                      img.src = MEDIA_ASSETS.handsGrip;
+                      img.className = 'w-full h-full object-cover grayscale';
                     }}
                   />
 
-                  {/* Muscle Badge */}
-                  <span className="absolute top-3 right-3 bg-cyan-500 text-slate-950 text-xs font-black px-2.5 py-1 rounded-full shadow">
+                  <span className="absolute top-3 right-3 bg-black/90 text-white text-[11px] font-medium px-2.5 py-1 rounded">
                     {exercise.categoryArabic}
                   </span>
 
-                  {/* Quick Add To Routine Button */}
                   <button
                     onClick={(e) => handleToggleRoutine(exercise, e)}
-                    className={`absolute bottom-3 left-3 p-2 rounded-xl border transition-all cursor-pointer shadow-md ${
+                    className={`absolute bottom-3 left-3 w-10 h-10 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
                       isAdded
-                        ? 'bg-emerald-500 text-slate-950 border-emerald-400'
-                        : 'bg-slate-950/85 text-white border-slate-700 hover:bg-cyan-500 hover:text-slate-950'
+                        ? 'bg-black text-white border-black'
+                        : 'bg-white/95 text-black border-zinc-300 hover:bg-black hover:text-white hover:border-black'
                     }`}
-                    title={isAdded ? 'إزالة من جدولي اليومي' : 'إضافة لجدولي اليومي'}
+                    aria-label={isAdded ? 'إزالة من القائمة' : 'إضافة إلى القائمة'}
+                    title={isAdded ? 'إزالة من القائمة' : 'إضافة إلى القائمة'}
                   >
                     {isAdded ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                   </button>
                 </div>
 
-                {/* Card Info Body */}
-                <div className="p-5 flex-1 flex flex-col justify-between">
+                {/* Body */}
+                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
                   <div>
-                    <h3 className="text-base sm:text-lg font-bold text-white group-hover:text-cyan-400 transition-colors mb-2 font-heading">
+                    <h3 className="text-base font-bold text-white mb-1.5 group-hover:text-zinc-200 transition-colors">
                       {exercise.title}
                     </h3>
-                    <p className="text-xs sm:text-sm text-slate-300 line-clamp-2 leading-relaxed mb-3">
+                    <p className="text-xs sm:text-sm text-zinc-400 line-clamp-2 leading-relaxed mb-4">
                       {exercise.description}
                     </p>
                   </div>
 
-                  <div>
-                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-800/80">
-                      {exercise.tags.map((tag, tIdx) => (
-                        <span
-                          key={tIdx}
-                          className="text-[11px] bg-slate-950 text-slate-400 px-2 py-0.5 rounded-md border border-slate-800"
-                        >
-                          #{tag}
-                        </span>
-                      ))}
-                      <span className="text-[11px] bg-cyan-500/10 text-cyan-300 px-2 py-0.5 rounded-md border border-cyan-500/20 mr-auto">
-                        {exercise.difficulty}
-                      </span>
-                    </div>
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-zinc-900 text-xs text-zinc-500">
+                    <span className="truncate">{exercise.equipment}</span>
+                    <span className="shrink-0 text-zinc-300">{exercise.difficulty}</span>
                   </div>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
       )}
 
-      {/* Interactive Detail Modal */}
+      {/* Exercise Detail Modal */}
       {activeModalExercise && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-fadeIn">
-          <div className="bg-slate-900 border border-cyan-500/40 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl text-right relative">
-            
-            {/* Close button */}
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-fadeIn"
+          onClick={() => setActiveModalExercise(null)}
+        >
+          <div
+            className="bg-zinc-950 border border-zinc-700 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-7 text-right relative"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               onClick={() => setActiveModalExercise(null)}
-              className="absolute top-5 left-5 p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white border border-slate-700 cursor-pointer"
+              aria-label="إغلاق"
+              className="absolute top-4 left-4 w-10 h-10 rounded-lg bg-black text-zinc-300 hover:text-white border border-zinc-800 flex items-center justify-center cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
 
-            {/* Modal Title */}
-            <div className="mb-4">
-              <span className="text-xs font-bold px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 mb-2 inline-block">
-                {activeModalExercise.categoryArabic} • {activeModalExercise.difficulty}
-              </span>
-              <h2 className="text-2xl font-black text-white font-heading">
+            <div className="mb-4 pl-12">
+              <p className="text-xs text-zinc-400 mb-1">
+                {activeModalExercise.categoryArabic} · {activeModalExercise.difficulty}
+              </p>
+              <h2 className="text-xl sm:text-2xl font-bold text-white">
                 {activeModalExercise.title}
               </h2>
             </div>
 
-            {/* Big GIF Preview */}
-            <div className="w-full h-64 sm:h-80 bg-white rounded-2xl overflow-hidden border border-slate-700 flex items-center justify-center mb-6">
+            <div className="w-full h-60 sm:h-72 bg-white rounded-xl overflow-hidden border border-zinc-800 flex items-center justify-center mb-6">
               <img
                 src={activeModalExercise.gifUrl}
                 alt={activeModalExercise.title}
+                referrerPolicy="no-referrer"
                 className="max-h-full max-w-full object-contain p-2"
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  img.onerror = null;
+                  img.src = MEDIA_ASSETS.handsGrip;
+                  img.className = 'w-full h-full object-cover grayscale';
+                }}
               />
             </div>
 
-            {/* Description & Target Muscles */}
             <div className="space-y-4 mb-6">
-              <div>
-                <strong className="text-sm text-cyan-400 block mb-1">الهدف والمفهوم الحركي:</strong>
-                <p className="text-sm text-slate-200 leading-relaxed">
+              <div className="border-b border-zinc-900 pb-3">
+                <strong className="text-xs text-zinc-500 block mb-1">شرح الحركة</strong>
+                <p className="text-sm text-zinc-200 leading-relaxed">
                   {activeModalExercise.description}
                 </p>
               </div>
 
-              <div>
-                <strong className="text-sm text-emerald-400 block mb-1">العضلات المستهدفة بدقة:</strong>
-                <p className="text-sm text-slate-300 leading-relaxed">
-                  {activeModalExercise.targetMuscles}
-                </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-b border-zinc-900 pb-3">
+                <div>
+                  <strong className="text-xs text-zinc-500 block mb-1">العضلات المستهدفة</strong>
+                  <p className="text-sm text-zinc-200">{activeModalExercise.targetMuscles}</p>
+                </div>
+                <div>
+                  <strong className="text-xs text-zinc-500 block mb-1">المعدات المطلوبة</strong>
+                  <p className="text-sm text-zinc-200">{activeModalExercise.equipment}</p>
+                </div>
               </div>
 
-              <div>
-                <strong className="text-sm text-amber-400 block mb-1">الأداة والمعدات المستخدمة:</strong>
-                <p className="text-sm text-slate-300 leading-relaxed">
-                  {activeModalExercise.equipment}
-                </p>
-              </div>
-
-              {/* Tips & Safety */}
               {activeModalExercise.tips && activeModalExercise.tips.length > 0 && (
-                <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2">
-                  <strong className="text-sm text-cyan-300 flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-cyan-400" />
-                    تعليمات الأداء الآمن والتكنيك السليم (Form Tips):
+                <div className="bg-black p-4 rounded-xl border border-zinc-900 space-y-2">
+                  <strong className="text-xs font-semibold text-white flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-zinc-300" />
+                    إرشادات الأداء السليم
                   </strong>
-                  <ul className="space-y-1.5 text-xs sm:text-sm text-slate-300 pr-4 list-disc">
+                  <ul className="space-y-1.5 text-xs sm:text-sm text-zinc-400">
                     {activeModalExercise.tips.map((tip, idx) => (
-                      <li key={idx} className="leading-relaxed">{tip}</li>
+                      <li key={idx} className="leading-relaxed flex items-start gap-2">
+                        <span className="text-zinc-600 mt-0.5">—</span>
+                        <span>{tip}</span>
+                      </li>
                     ))}
                   </ul>
                 </div>
               )}
             </div>
 
-            {/* Modal Actions */}
-            <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex flex-col sm:flex-row gap-2.5">
               <button
                 onClick={() => handleToggleRoutine(activeModalExercise)}
-                className={`flex-1 py-3 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+                className={`flex-1 min-h-[44px] py-2.5 px-4 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors ${
                   myRoutine.some((ex) => ex.id === activeModalExercise.id)
-                    ? 'bg-red-500/20 text-red-300 border border-red-500/40 hover:bg-red-500/30'
-                    : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                    ? 'bg-black text-zinc-200 border border-zinc-700 hover:bg-zinc-900'
+                    : 'bg-white text-black hover:bg-zinc-200'
                 }`}
               >
                 {myRoutine.some((ex) => ex.id === activeModalExercise.id) ? (
                   <>
                     <Trash2 className="w-4 h-4" />
-                    <span>إزالة من جدولي التدريبي اليومي</span>
+                    <span>إزالة من قائمة اليوم</span>
                   </>
                 ) : (
                   <>
                     <Plus className="w-4 h-4" />
-                    <span>إضافة إلى جدولي التدريبي اليومي</span>
+                    <span>إضافة إلى قائمة اليوم</span>
                   </>
                 )}
               </button>
 
               <button
                 onClick={() => setActiveModalExercise(null)}
-                className="py-3 px-6 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold border border-slate-700 cursor-pointer"
+                className="min-h-[44px] px-6 rounded-lg bg-black hover:bg-zinc-900 text-zinc-300 text-sm font-medium border border-zinc-800 cursor-pointer"
               >
                 إغلاق
               </button>
             </div>
-
           </div>
         </div>
       )}
 
-      {/* Routine Drawer / Modal */}
+      {/* Routine List Modal */}
       {isRoutineDrawerOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-slate-900 border border-emerald-500/40 rounded-3xl max-w-xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl text-right">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn"
+          onClick={() => setIsRoutineDrawerOpen(false)}
+        >
+          <div
+            className="bg-zinc-950 border border-zinc-700 rounded-2xl max-w-xl w-full max-h-[85vh] overflow-y-auto p-5 sm:p-6 text-right"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-zinc-900 pb-3.5 mb-4">
               <div className="flex items-center gap-2">
-                <Dumbbell className="w-5 h-5 text-emerald-400" />
-                <h3 className="text-xl font-bold text-white">جدولي التدريبي المختار لليوم</h3>
+                <Dumbbell className="w-4 h-4 text-zinc-300" />
+                <h3 className="text-lg font-bold text-white">قائمة تمارين اليوم</h3>
               </div>
               <button
                 onClick={() => setIsRoutineDrawerOpen(false)}
-                className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
+                aria-label="إغلاق"
+                className="w-9 h-9 rounded-lg bg-black text-zinc-400 hover:text-white border border-zinc-800 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {myRoutine.length === 0 ? (
-              <p className="text-sm text-slate-400 py-6 text-center">لم تختر أي تمارين بعد.</p>
+              <p className="text-sm text-zinc-500 py-8 text-center">لم تتم إضافة أي تمارين بعد.</p>
             ) : (
-              <div className="space-y-3 mb-6">
+              <div className="divide-y divide-zinc-900 border border-zinc-900 rounded-xl bg-black mb-5">
                 {myRoutine.map((ex, idx) => (
                   <div
                     key={ex.id}
-                    className="flex items-center justify-between p-3 bg-slate-950 rounded-2xl border border-slate-800"
+                    className="flex items-center justify-between gap-3 p-3.5"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-6 h-6 rounded-md bg-emerald-500/20 text-emerald-400 text-xs font-black flex items-center justify-center">
-                        {idx + 1}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="font-mono-num text-xs text-zinc-500 w-5 shrink-0">
+                        {String(idx + 1).padStart(2, '0')}
                       </span>
-                      <div>
-                        <strong className="text-sm text-white block">{ex.title}</strong>
-                        <span className="text-xs text-slate-400">{ex.categoryArabic} • {ex.equipment}</span>
+                      <div className="min-w-0">
+                        <strong className="text-sm text-white block truncate">{ex.title}</strong>
+                        <span className="text-xs text-zinc-500">
+                          {ex.categoryArabic} · {ex.equipment}
+                        </span>
                       </div>
                     </div>
                     <button
                       onClick={() => handleToggleRoutine(ex)}
-                      className="p-2 rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500/30 cursor-pointer"
+                      className="w-9 h-9 rounded-lg bg-zinc-950 text-zinc-400 hover:text-white border border-zinc-800 flex items-center justify-center cursor-pointer shrink-0"
+                      aria-label="حذف"
                       title="حذف"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 ))}
@@ -402,23 +413,21 @@ export const ExerciseLibrary: React.FC = () => {
             <div className="flex gap-2">
               <button
                 onClick={handleCopyRoutine}
-                className="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm cursor-pointer flex items-center justify-center gap-1.5"
+                className="flex-1 min-h-[44px] rounded-lg bg-white hover:bg-zinc-200 text-black font-semibold text-sm cursor-pointer flex items-center justify-center gap-1.5"
               >
-                <Copy className="w-4 h-4" />
-                <span>{copiedRoutineNotice ? 'تم النسخ!' : 'نسخ القائمة للملاحظات'}</span>
+                {copiedRoutineNotice ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                <span>{copiedRoutineNotice ? 'تم النسخ' : 'نسخ القائمة'}</span>
               </button>
               <button
                 onClick={() => setMyRoutine([])}
-                className="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold border border-slate-700 cursor-pointer"
+                className="min-h-[44px] px-4 rounded-lg bg-black hover:bg-zinc-900 text-zinc-300 text-sm font-medium border border-zinc-800 cursor-pointer"
               >
-                تفريغ القائمة
+                تفريغ
               </button>
             </div>
-
           </div>
         </div>
       )}
-
     </div>
   );
 };

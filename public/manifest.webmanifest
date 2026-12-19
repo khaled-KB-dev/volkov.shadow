@@ -1,11 +1,11 @@
 {
-  "name": "Volkov Shadow Fitness",
-  "short_name": "Volkov Team",
-  "description": "منصة فولكوف شادو للياقة البدنية والتمارين والأنظمة الغذائية",
+  "name": "VOLKOV.SHADOW",
+  "short_name": "VOLKOV.SHADOW",
+  "description": "منصة تدريب القوة والتغذية الرياضية وقياس الأداء البدني.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#030712",
-  "theme_color": "#06b6d4",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "orientation": "portrait",
   "icons": [
     {
